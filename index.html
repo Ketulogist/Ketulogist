@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ketulogist</title>
-<meta name="description" content="Sidereal (Vedic) birth charts with live transits, hora, BNN progression, a sky wheel, dasha and panchang. Lahiri ayanamsa.">
+<meta name="description" content="Sidereal (Vedic) birth charts with live transits, BNN progression, dasha and panchang, a sky wheel, Lo Shu and Vedic numerology grids, and prashna with the running hora. Lahiri ayanamsa.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://nccxcsvtkoponqlhstoh.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#000000">
@@ -13,7 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="Ketulogist">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
+<script src="themes.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="layout.css">
 </head>
 <body>
 <main id="gate" class="gate" hidden>
@@ -26,12 +29,16 @@
 </main>
 <noscript><p>Ketulogist needs JavaScript.</p></noscript>
 <div id="app" hidden>
-<header class="band top">
-  <div class="wrap">
-    <h1>Ketulogist</h1>
-    <p>Sidereal birth charts and live transits, Lahiri ayanamsa</p>
-    <p class="local">Signed in as <b id="me"></b> <button type="button" id="out" class="text">Sign out</button></p>
-    <form id="form" autocomplete="off">
+<header id="top">
+  <h1>Ketulogist</h1>
+  <nav id="nav" aria-label="Sections"><button type="button" id="go-kundli" data-go="kundli"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 3l18 18M21 3 3 21M12 3l9 9-9 9-9-9z"/></svg>Kundli</button><button type="button" id="go-sky" data-go="sky"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>Sky</button><button type="button" id="go-numbers" data-go="numbers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Numerology</button><button type="button" id="go-prashna" data-go="prashna"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.6a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3.9-1.3 1.9M12 17.2v.1"/></svg>Prashna</button></nav>
+  <div class="tools"><button type="button" class="line" id="themer" aria-expanded="false" aria-controls="themes" aria-label="Themes"><i></i><span>Theme</span></button><button type="button" class="line" id="opencharts">Charts</button><button type="button" class="go" id="opennew">New</button></div>
+</header>
+<section id="themes" aria-label="Themes" hidden><header>Themes<button type="button" class="text" id="themeshut">Close</button></header><div><button type="button" data-theme-name="black-gold"><i style="--a:#000;--b:#f7b916"></i>Black and gold</button><button type="button" data-theme-name="black-silver"><i style="--a:#000;--b:#e9ecef"></i>Black and silver</button><button type="button" data-theme-name="maroon"><i style="--a:#4a0713;--b:#ffd9a0"></i>Sindoor maroon</button><button type="button" data-theme-name="patrika"><i style="--a:#f7bd1c;--b:#b3101f"></i>Yellow patrika</button><button type="button" data-theme-name="violet"><i style="--a:#1a1446;--b:#ff8fa6"></i>Violet night</button><button type="button" data-theme-name="white"><i style="--a:#fff;--b:#0b6c83"></i>White and peacock</button></div></section>
+<section id="panel" aria-label="Birth details and saved charts" hidden>
+  <div class="phead"><h2>Birth details</h2><button type="button" class="line" id="shut">Close</button></div>
+  <p class="local">Signed in as <b id="me"></b> <button type="button" id="out" class="text">Sign out</button></p>
+  <form id="form" autocomplete="off">
       <label class="nm">Name<input id="who" maxlength="60" placeholder="Optional"></label>
       <label>Birth date<input id="date" type="date" min="1800-01-01" max="2199-12-31" required></label>
       <label>Birth time<input id="time" type="time" step="1" required></label>
@@ -53,7 +60,7 @@
         </div>
       </details>
     </form>
-    <section class="saved" aria-labelledby="sh">
+  <section class="saved" aria-labelledby="sh">
       <div class="shead"><h2 id="sh">Saved charts</h2><input id="find" type="search" aria-label="Search saved charts" placeholder="Search names" hidden><button type="button" id="del" class="line" hidden></button></div>
       <div id="list"></div>
       <p id="note" role="status"><span>Loading your saved charts.</span> <button type="button" id="undo" class="text" hidden>Undo</button></p>
@@ -61,131 +68,114 @@
       <p class="local">Charts you save are kept in your account and open on any device where you sign in. Other clients cannot see them.</p>
       <p class="local"><button type="button" id="backup" class="text">Download a backup</button> <button type="button" id="restore" class="text">Add charts from a backup</button><input id="bfile" type="file" accept=".json,application/json" hidden> <span id="bsay" role="status"></span></p>
     </section>
-    <div class="opts">
-      <div><span id="o1">Show with the birth chart</span><div class="seg" id="second" role="group" aria-labelledby="o1"></div></div>
-      <div class="lay"><span id="o2">Position</span><div class="seg" id="spot" role="group" aria-labelledby="o2"></div></div>
-    </div>
+</section>
+<main data-main>
+<section data-page="kundli">
+  <div class="capline"><p id="cap"></p><div class="lay"><span id="o2">Second chart</span><div class="seg" id="spot" role="group" aria-labelledby="o2"></div></div></div>
+  <div class="stage">
     <div class="pair" id="pair">
-      <section class="board" aria-labelledby="bh">
-        <div class="head"><h2 id="bh">Birth</h2><div class="seg" id="style" role="group" aria-label="Chart style"></div></div>
-        <p id="cap" class="cap"></p>
-        <div class="seg" id="kind" role="group" aria-label="Birth chart"></div>
+      <section class="board" id="bpanel" aria-labelledby="bh">
+        <div class="head"><h2 id="bh">Birth chart</h2></div>
+        <div class="ctl"><div class="seg" id="kind" role="group" aria-label="Birth chart"></div><div class="seg" id="style" role="group" aria-label="Chart style"></div></div>
         <svg id="kundli" viewBox="-3 -3 406 406" role="group" aria-label="Birth chart"></svg>
-        <div id="kundli-links" class="links" aria-live="polite"></div>
+<div id="kundli-links" class="links" aria-live="polite"></div>
       </section>
-      <section class="board" id="tpanel" aria-labelledby="th">
-        <div class="head"><h2 id="th">Transits now</h2><b id="clock"></b></div>
-        <p id="tcap" class="cap"></p>
-        <div class="seg" id="from" role="group" aria-label="Count transit houses from"></div>
+      <section class="board" id="spanel" aria-label="Transits or progression">
+        <div class="head"><div class="seg" id="second" role="group" aria-label="Chart beside or below the birth chart"></div><b id="clock"></b></div>
+      <div id="tpanel">
+        <div class="ctl"><div class="seg" id="from" role="group" aria-label="Count transit houses from"></div></div>
         <svg id="gochar" viewBox="-3 -3 406 406" role="group" aria-label="Live transit chart"></svg>
-        <div id="gochar-links" class="links" aria-live="polite"></div>
-      </section>
-      <section class="board" id="ppanel" aria-labelledby="ph" hidden>
-        <div class="head"><h2 id="ph">Progression</h2></div>
-        <p id="page" class="cap"></p>
-        <div class="seg" id="jump" role="group" aria-label="Move the date"></div>
+<div id="gochar-links" class="links" aria-live="polite"></div>
+        <p id="tcap" class="cap"></p>
+      </div>
+      <div id="ppanel" hidden>
+        <div class="ctl"><div class="seg" id="jump" role="group" aria-label="Move the date"></div></div>
         <svg id="yatra" viewBox="-3 -3 406 406" role="group" aria-label="BNN progression chart"></svg>
-        <div id="yatra-links" class="links" aria-live="polite"></div>
+<div id="yatra-links" class="links" aria-live="polite"></div>
+        <p id="page" class="cap"></p>
         <div class="when">
           <label>Read for date<input id="pdate" type="date" max="2320-12-31"></label>
           <label class="slide">Age<input id="age" type="range" min="0" max="1200" step="1"></label>
         </div>
-        <p class="cap">Progressed planets over the birth chart: Jupiter, Saturn, Rahu and Ketu are filled yellow, the others have a yellow border.</p>
+      </div>
       </section>
     </div>
-    <p class="key">Select a planet to see lines to the houses it connects to: <i class="sw c75"></i>trine, 75% <i class="sw c50"></i>3rd, 7th and 11th, 50% <i class="sw c2"></i>2nd <i class="sw c12"></i>12th. A retrograde planet shows only its trine and 12th.</p>
-    <p class="key"><i class="sw to" style="margin-left:0"></i>In the birth chart, the arrow points to the planet it is heading towards: the next one by degree. Retrograde planets, Rahu and Ketu point to the planet behind them. Numbers on trine planets mark the ones that influence it on the way, in order.</p>
-    <p class="key">Hover over a house, or tap it, to see that house's trine. In each house, the highest degree sits nearest the next house. Numbers are signs, 1 for Aries. * means retrograde.</p>
+    <div class="info">
+      <nav class="subs" id="subs" aria-label="Details"><button type="button" id="sub-move" data-sub="move">By mode</button><button type="button" id="sub-planets" data-sub="planets">Planets</button><button type="button" id="sub-dasha" data-sub="dasha">Dasha</button><button type="button" id="sub-house" data-sub="house">Houses</button><button type="button" id="sub-panchang" data-sub="panchang">Panchang</button></nav>
+      <div data-part="move">
+        <div id="tband"><h2>Transits to the birth chart</h2><table class="stack">
+        <thead><tr><th>Planet</th><th>At birth</th><th>Now</th><th>House from lagna</th><th>House from Moon</th><th>Changes sign</th><th>Condition now</th></tr></thead>
+        <tbody id="transits"></tbody>
+      </table></div>
+        <div id="pband"><h2 id="bnnh">BNN progression</h2>
+      <div id="moves"></div><div class="fast"><h3>Faster planets</h3><table class="stack">
+        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>With birth</th><th>Trine to birth</th><th>Next meets</th><th>Enters</th></tr></thead>
+        <tbody id="fast"></tbody>
+      </table></div></div>
+      </div>
+      <div data-part="planets"><div id="facts" aria-live="polite"></div><table class="stack">
+        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>Nakshatra</th><th>Nakshatra lord</th><th>Condition</th></tr></thead>
+        <tbody id="planets"></tbody>
+      </table></div>
+      <div data-part="dasha"><p id="now"></p><div id="dasha"></div></div>
+      <div data-part="house"><div id="house"></div></div>
+      <div data-part="panchang"><h2>Panchang at birth</h2><dl id="panchang"></dl></div>
+      <details class="help"><summary>How to read the chart</summary>
+        <p>Select a planet to see lines to the houses it connects to: <i class="sw c75"></i>trine, 75% <i class="sw c50"></i>3rd, 7th and 11th, 50% <i class="sw c2"></i>2nd <i class="sw c12"></i>12th. A retrograde planet shows only its trine and 12th.</p>
+        <p>In the birth chart, the arrow points to the planet it is heading towards. Retrograde planets, Rahu and Ketu point to the planet behind them. Numbers on trine planets mark the ones that influence it on the way, in order.</p>
+        <p>Hover over a house, or tap it, to see that house's trine. In each house, the highest degree sits nearest the next house. Numbers are signs, 1 for Aries. * means retrograde.</p>
+        <p>In the progression, Jupiter, Saturn, Rahu and Ketu are filled with color and the others have only a border.</p>
+      </details>
+    </div>
   </div>
-</header>
-<main>
-  <section class="band" aria-labelledby="wh">
-    <div class="wrap">
-      <div class="head whead"><h2 id="wh">Sky wheel</h2><div class="seg" id="wheel" role="group" aria-label="Divide the wheel by"></div><div class="seg" id="sky" role="group" aria-label="Which sky"></div></div>
+</section>
+<section data-page="sky" hidden>
+  <div class="head whead"><h2 id="wh">Sky wheel</h2><div class="seg" id="wheel" role="group" aria-label="Divide the wheel by"></div><div class="seg" id="sky" role="group" aria-label="Which sky"></div></div>
       <p id="wcap" class="cap"></p>
       <div class="sky">
         <svg id="wheelsvg" viewBox="-322 -322 644 644" role="group" aria-label="Sky wheel"></svg>
         <div><div id="winfo" aria-live="polite"></div><table id="wlist"></table></div>
       </div>
-    </div>
-  </section>
-  <section class="band red">
-    <div class="wrap hora">
-      <div>
-        <h2 id="hh">Hora</h2>
-        <p id="hnow"></p>
-        <div class="place">
+</section>
+<section data-page="numbers" hidden>
+  <div class="head nhead"><h2>Numerology</h2><label>Date of birth<input id="ndate" type="date" min="1000-01-01" max="2999-12-31"></label></div>
+  <div id="nums" aria-live="polite"></div>
+</section>
+<section data-page="prashna" hidden>
+  <div class="stage">
+    <section class="board" aria-labelledby="qh">
+      <div class="head"><h2 id="qh">Prashna kundli</h2><b id="qclock"></b></div>
+      <p id="qcap" class="cap"></p>
+      <svg id="prashna" viewBox="-3 -3 406 406" role="group" aria-label="Prashna chart for this moment"></svg>
+<p class="cap" id="hkey"></p>
+<div id="prashna-links" class="links" aria-live="polite"></div>
+    </section>
+    <div class="info">
+      <div class="horabox"><h2 id="hh">Hora</h2><p id="hnow"></p><p id="hplace"></p></div>
+      <div class="place">
           <label for="seat">Your place now</label>
           <input id="seat" role="combobox" aria-expanded="false" aria-controls="seats" aria-autocomplete="list" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Start typing a city" autocomplete="off">
           <ul id="seats" class="places" role="listbox" aria-label="Matching places" hidden></ul>
         </div>
-        <p id="hnote"></p>
-      </div>
-      <div id="horas"></div>
+      <p id="hnote" class="cap"></p>
+      <h3>Moment</h3><dl id="qpan"></dl>
+      <h3>Planets now</h3>
+      <table><thead><tr><th>Planet</th><th>Position</th><th>House</th><th>Nakshatra</th></tr></thead><tbody id="qplanets"></tbody></table>
+      <details class="help"><summary>All horas today</summary><div id="horas"></div></details>
     </div>
-  </section>
-  <section class="band" id="pband" hidden>
-    <div class="wrap">
-      <h2 id="bnnh">BNN progression</h2>
-      <div id="moves"></div>
-    </div>
-    <div class="wrap fast">
-      <h3>Faster planets</h3>
-      <table class="stack">
-        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>With birth</th><th>Trine to birth</th><th>Next meets</th><th>Enters</th></tr></thead>
-        <tbody id="fast"></tbody>
-      </table>
-    </div>
-  </section>
-  <section class="band" id="tband">
-    <div class="wrap">
-      <h2>Transits to the birth chart</h2>
-      <table class="stack">
-        <thead><tr><th>Planet</th><th>At birth</th><th>Now</th><th>House from lagna</th><th>House from Moon</th><th>Changes sign</th><th>Condition now</th></tr></thead>
-        <tbody id="transits"></tbody>
-      </table>
-    </div>
-  </section>
-  <section class="band tint">
-    <div class="wrap" id="facts" aria-live="polite"></div>
-  </section>
-  <section class="band tint flush">
-    <div class="wrap two">
-      <div id="house"></div>
-      <div>
-        <h2>Panchang at birth</h2>
-        <dl id="panchang"></dl>
-      </div>
-    </div>
-  </section>
-  <section class="band">
-    <div class="wrap">
-      <h2>Birth planet positions</h2>
-      <table class="stack">
-        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>Nakshatra</th><th>Nakshatra lord</th><th>Condition</th></tr></thead>
-        <tbody id="planets"></tbody>
-      </table>
-    </div>
-  </section>
-  <section class="band tint">
-    <div class="wrap">
-      <h2>Vimshottari dasha</h2>
-      <p id="now"></p>
-      <div id="dasha"></div>
-    </div>
-  </section>
-</main>
-<footer class="band red">
-  <div class="wrap">
-    <p>Whole-sign houses, dasha year of 365.25 days. BNN progression starts from the exact birth degree. Per sign it takes Jupiter 1 year, Saturn 2.5 years, Rahu and Ketu 1.5 years, the Sun, Mercury and Venus 1 month, Mars 1.5 months and the Moon 2.5 days. Horas divide the day and the night into 12 equal parts each. Planet positions by Astronomy Engine, stars from d3-celestial, places from GeoNames (CC BY 4.0).</p>
-    <p>Charts are calculated in your browser. A chart you save is stored in your Ketulogist account, in a database hosted by Supabase. Your last chart and your place are remembered in this browser only. <a href="privacy.html">Privacy</a></p>
   </div>
-</footer>
+</section>
+</main>
+<footer><p>Whole-sign houses, Lahiri ayanamsa, dasha year of 365.25 days. BNN progression starts from the exact birth degree. Per sign it takes Jupiter 1 year, Saturn 2.5 years, Rahu and Ketu 1.5 years, the Sun, Mercury and Venus 1 month, Mars 1.5 months and the Moon 2.5 days. Horas divide the day and the night into 12 equal parts each. Planet positions by Astronomy Engine, stars from d3-celestial, places from GeoNames (CC BY 4.0).</p>
+<p>Charts are calculated in your browser. A chart you save is stored in your Ketulogist account, in a database hosted by Supabase. Your last chart, your place and your theme are remembered in this browser only. <a href="privacy.html">Privacy</a></p></footer>
+<p id="toast" role="status" hidden></p>
 </div>
 <script src="astronomy.js"></script>
 <script src="engine.js"></script>
 <script src="sky.js"></script>
 <script src="wheel.js"></script>
+<script src="numbers.js"></script>
+<script src="layout.js"></script>
 <script src="supabase.js"></script>
 <script src="account.js"></script>
 </body>

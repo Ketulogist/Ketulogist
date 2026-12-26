@@ -10,12 +10,12 @@
   const KINDS = { lagna: 'Lagna', moon: 'Moon', d9: 'Navamsa' }, STYLES = { north: 'North', south: 'South' }, FROMS = { lagna: 'Birth lagna', moon: 'Birth Moon', now: 'Rising now' }, SECOND = { transit: 'Transits', progression: 'Progression' }, SPOT = { beside: 'Beside', below: 'Below' }, WHEEL = { rashi: 'Rashis', nakshatra: 'Nakshatras' }, SKIES = { now: 'Now', birth: 'At birth' };
   // Traditional uses of each planet's hora
   const HORA_USE = { Sun: 'authority, government work and health', Moon: 'travel, home and dealing with the public', Mars: 'land, courage and physical work', Mercury: 'trade, study, writing and accounts', Jupiter: 'worship, teaching, finance and advice', Venus: 'love, art, clothes and comfort', Saturn: 'labour and routine work, and usually avoided for new starts' };
-  const SEAT = 'janma-patrika-seat', LOOK = 'itihora-look', CHARTS = ['kundli', 'gochar', 'yatra'];
+  const SEAT = 'janma-patrika-seat', LOOK = 'itihora-look', CHARTS = ['kundli', 'gochar', 'yatra', 'prashna'];
 
   let birth = SAMPLE, data = null, zone = SAMPLE.zone, view = { kind: 'lagna', style: 'north', from: 'lagna', second: 'transit', spot: 'beside', house: 1, wheel: 'rashi', sky: 'now' }, cities = [];
   // seat: where the astrologer is now. live: the sky there, refreshed every minute
   // sel: the selected planet, as { id: which chart, name, prog: whether it is a progressed one }
-  let sel = null, pdate = '', seat = null, live = null, horas = null, moves = null, wsel = null;
+  let sel = null, pdate = '', seat = null, live = null, horas = null, moves = null, wsel = null, asked = null; // asked: the sign marked in the prashna chart
 
   // ---- Formatting ----
   const two = n => String(n).padStart(2, '0');
@@ -96,7 +96,7 @@
     const h = hs.find(h => h.list.some(p => isSel(id, p))), box = $(id + '-links');
     $(id).classList.toggle('has', !!h);
     if (!h) { box.innerHTML = ''; return; }
-    const me = h.list.find(p => isSel(id, p)), kind = { kundli: '', gochar: 'transiting ', yatra: '' }[id];
+    const me = h.list.find(p => isSel(id, p)), kind = { kundli: '', gochar: 'transiting ', yatra: '', prashna: '' }[id];
     // Transits are read against the birth planets as well as each other
     const at = n => { const s = (h.sign + n - 1) % 12, l = hs.find(x => x.sign === s).list.filter(p => p !== me && p.name !== 'Lagna').map(p => id === 'yatra' ? `${p.progressed ? 'progressed' : 'birth'} ${p.name}` : kind + p.name);
       return { s, l: id === 'gochar' ? l.concat(data.planets.filter(p => p.sign === s).map(p => 'birth ' + p.name)) : l }; };
@@ -122,8 +122,26 @@
     const hs = houses(), h = hs[view.house - 1];
     paint('kundli', hs, h.sign, KINDS[view.kind] + ' chart');
     if (live) paint('gochar', transitHouses(), h.sign, 'Transits');
+    if (live) drawPrashna();
     drawProgress(h.sign);
     drawHouse(h);
+  }
+
+  const horaNow = () => { const now = Date.now(); return horas?.list?.find(h => h.start <= now && now < h.end); };
+
+  // ---- Prashna: the chart of this moment at the astrologer's place ----
+  function drawPrashna() {
+    const all = [live.lagna, ...live.planets].map(p => ({ ...p, shown: p.deg }));
+    paint('prashna', Array.from({ length: 12 }, (_, i) => { const sign = (live.lagna.sign + i) % 12; return { no: i + 1, sign, list: all.filter(p => p.sign === sign) }; }), asked ?? live.lagna.sign, 'Prashna');
+    // The planet that rules the running hora is filled gold, and its row is marked in the table
+    const lord = horaNow()?.lord, where = live.planets.find(p => p.name === lord);
+    $('prashna').querySelector(`.pl[data-p="${lord}"]`)?.classList.add('ruler');
+    $('hplace').textContent = where ? `${lord} is now in ${J.SIGNS[where.sign]} ${deg1(where.deg)}, house ${where.house} of the prashna chart.` : '';
+    $('hkey').innerHTML = where ? `<i class="chipkey">${SHORT[lord]}</i> ${lord}, planet of the running hora` : '';
+    $('qcap').textContent = `${day(live.ms, live.off)} in ${seat.name} (${utc(live.off)}). Rising: ${J.SIGNS[live.lagna.sign]} ${deg1(live.lagna.deg)}`;
+    const iso = shift(live.ms, live.off).toISOString(), p = J.chart({ date: iso.slice(0, 10), time: iso.slice(11, 19), lat: seat.lat, lon: seat.lon, zone: seat.zone, node: birth.node }).panchang;
+    $('qpan').innerHTML = [['Weekday', p.vara.join(', ')], ['Tithi', `${p.paksha} ${p.tithi}`], ['Nakshatra', p.nakshatra], ['Yoga', p.yoga]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('qplanets').innerHTML = all.map(q => `<tr${q.name === lord ? ' class="ruler"' : ''}><td>${q.name}${q.retro && q.name !== 'Rahu' && q.name !== 'Ketu' ? '*' : ''}</td><td>${J.SIGNS[q.sign]} ${deg1(q.deg)}</td><td>${q.house || 1}</td><td>${J.NAKSHATRAS[q.nakshatra]}</td></tr>`).join('');
   }
 
   // ---- BNN progression ----
@@ -248,14 +266,16 @@
       <div><dt>Lord</dt><dd>${lord}, placed in house ${home.no}</dd></div>
       <div><dt>Planets</dt><dd>${who.length ? who.map(p => p.name + (p.dignity && view.kind !== 'd9' ? ` (${p.dignity.toLowerCase()})` : '')).join(', ') : 'None'}</dd></div>
       ${live ? `<div><dt>Transiting</dt><dd>${live.planets.filter(p => p.sign === h.sign).map(p => p.name).join(', ') || 'None'}</dd></div>` : ''}</dl>
-      <p style="margin-top:12px">Select any house in the charts above to read it here.</p>`;
+      <p style="margin-top:12px">Select any house in the chart to read it here.</p>`;
   }
 
   function buttons() {
+    if (!SECOND[view.second]) view.second = 'transit';
     for (const [id, set] of [['kind', KINDS], ['style', STYLES], ['from', FROMS], ['second', SECOND], ['spot', SPOT], ['wheel', WHEEL], ['sky', SKIES]])
       $(id).innerHTML = Object.entries(set).map(([k, v]) => `<button type="button" id="${id}-${k}" data-v="${k}" aria-pressed="${view[id] === k}">${v}</button>`).join('');
     const t = view.second === 'transit';
-    $('tpanel').hidden = $('tband').hidden = !t; $('ppanel').hidden = $('pband').hidden = t;
+    $('tpanel').hidden = $('tband').hidden = $('clock').hidden = !t; $('ppanel').hidden = $('pband').hidden = t;
+    layout.mode(view.second, SECOND);
     $('pair').classList.toggle('below', view.spot === 'below');
   }
 
@@ -288,6 +308,7 @@
   function draw() {
     const { lagna, planets, panchang: p } = data, moon = planets[1], sun = planets[0];
     $('cap').textContent = `${birth.sample ? 'Sample chart: ' : ''}${birth.who ? birth.who + ', ' : ''}${day(data.ms)}, ${birth.time}, ${birth.place || `${birth.lat}, ${birth.lon}`} (${utc(data.offset)})`;
+    numbers.of(birth.date);
     $('facts').innerHTML = [['Lagna', J.SIGNS[lagna.sign], `${J.RASHIS[lagna.sign]}, ${dms(lagna.deg)}`], ['Moon sign', J.SIGNS[moon.sign], J.RASHIS[moon.sign]],
       ['Birth star', J.NAKSHATRAS[moon.nakshatra], `Pada ${moon.pada}, lord ${moon.nakshatraLord}`], ['Sun sign', J.SIGNS[sun.sign], J.RASHIS[sun.sign]]]
       .map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b><span>${c}</span></div>`).join('');
@@ -366,13 +387,13 @@
   function tick() {
     if (!live) return;
     const now = Date.now();
-    $('clock').textContent = clock(now, live.off, '2-digit');
+    $('clock').textContent = $('qclock').textContent = clock(now, live.off, '2-digit');
     const h = horas.list?.find(h => h.start <= now && now < h.end);
     if (!h) return horas.list ? refresh() : undefined;
     const left = Math.ceil((h.end - now) / 60000), key = seat.name + h.start;
     $('hh').textContent = `${h.lord} hora`;
     $('hnow').textContent = `Until ${clock(h.end, J.zoneOffset(h.end, seat.zone))}, ${left} min left. Used for ${HORA_USE[h.lord]}.`;
-    if (key !== shownHora) { shownHora = key; drawHora(); }
+    if (key !== shownHora) { shownHora = key; drawHora(); drawPrashna(); }
   }
   function sit(s, guessed) {
     seat = s; $('seat').value = s.name;
@@ -419,8 +440,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {}
     keep();
     if (still) return;
-    const r = $('kundli').getBoundingClientRect();
-    if (r.bottom > innerHeight) $('pair').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    layout.opened();
   }
 
   // ---- Saved charts: one private document per chart, holding birth details only. Everything else is calculated on opening. ----
@@ -476,7 +496,7 @@
     // Correct or rename the open chart, else reuse an identical one, else add a new one
     const cur = saved.find(r => r.id === openId), old = editId ? saved.find(r => r.id === editId) : cur && (low(cur.who) === low(b.who) || sameBirth(cur, b)) ? cur : findSaved(b), ref = editId ? store.doc(editId) : old ? store.doc(old.id) : store.doc();
     $('save').disabled = true;
-    try { await once(() => ref.set(record(b))); openId = ref.id; editing(''); show(b); note(old ? `Updated ${b.who}.` : `Saved ${b.who}.`, old && JSON.stringify(record(old)) !== JSON.stringify(record(b)) ? old : null); drawSaved(); }
+    try { await once(() => ref.set(record(b))); openId = ref.id; editing(''); show(b); layout.say(old ? `Updated ${b.who}.` : `Saved ${b.who}.`); note(old ? `Updated ${b.who}.` : `Saved ${b.who}.`, old && JSON.stringify(record(old)) !== JSON.stringify(record(b)) ? old : null); drawSaved(); }
     catch (e) { fail(e?.code === 'quota_exceeded' ? 'Your account is full. Delete a saved chart, then save again.' : 'This chart could not be saved. Check your connection and try again.', 'save'); }
     $('save').disabled = false;
   });
@@ -489,7 +509,7 @@
     openId = r.id; put(b); editing(hit.edit ? r.id : ''); keep(); drawSaved();
     if (!hit.edit) return note(`Showing ${r.who}.`);
     note(`Change the details of ${r.who} above, then press Save changes.`);
-    $('form').scrollIntoView({ block: 'nearest' }); $('who').focus({ preventScroll: true });
+    layout.panel(true); $('who').focus({ preventScroll: true });
   });
   $('del').addEventListener('click', async () => {
     const r = saved?.find(r => r.id === openId);
@@ -578,6 +598,7 @@
     const g = e.target.closest('[data-z]'); if (!g) return;
     const id = g.closest('svg').id, back = e.type === 'keydown' ? holdFocus() : () => {};
     if (g.dataset.p) { const p = { name: g.dataset.p, progressed: g.dataset.g === '1' }; sel = isSel(id, p) ? null : { id, name: p.name, prog: p.progressed }; }
+    else if (id === 'prashna') { sel = null; asked = +g.dataset.s; }
     else { sel = null; view.house = houses().find(h => h.sign === +g.dataset.s).no; }
     drawChart(); back(); keep();
   };
