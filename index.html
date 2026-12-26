@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ketulogist</title>
+<meta name="description" content="Sidereal (Vedic) birth charts with live transits, hora, BNN progression, a sky wheel, dasha and panchang. Lahiri ayanamsa.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Ketulogist</h1>
+    <p>Sidereal birth charts and live transits, Lahiri ayanamsa</p>
+    <form id="form" autocomplete="off">
+      <label class="nm">Name<input id="who" maxlength="60" placeholder="Optional"></label>
+      <label>Birth date<input id="date" type="date" min="1800-01-01" max="2199-12-31" required></label>
+      <label>Birth time<input id="time" type="time" step="1" required></label>
+      <div class="place">
+        <label for="place">Birth place</label>
+        <input id="place" role="combobox" aria-expanded="false" aria-controls="places" aria-autocomplete="list" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Start typing a city">
+        <ul id="places" class="places" role="listbox" aria-label="Matching birth places" hidden></ul>
+      </div>
+      <div class="acts"><button class="go">Make chart</button><button type="button" id="save" class="line">Save</button></div>
+      <p id="err" class="wide" role="alert" hidden></p>
+      <details class="wide" id="more">
+        <summary>Coordinates, time zone and Rahu</summary>
+        <div class="grid">
+          <label>Latitude, north +<input id="lat" type="number" step="any" min="-66" max="66" required></label>
+          <label>Longitude, east +<input id="lon" type="number" step="any" min="-180" max="180" required></label>
+          <label>Hours from UTC<input id="tz" placeholder="From the city" inputmode="text"></label>
+          <label>Rahu and Ketu<select id="node"><option value="mean">Mean node</option><option value="true">True node</option></select></label>
+        </div>
+      </details>
+    </form>
+    <section class="saved" aria-labelledby="sh">
+      <div class="shead"><h2 id="sh">Saved charts</h2><input id="find" type="search" aria-label="Search saved charts" placeholder="Search names" hidden><button type="button" id="del" class="line" hidden></button></div>
+      <div id="list"></div>
+      <p id="note" role="status"><span>Loading your saved charts.</span> <button type="button" id="undo" class="text" hidden>Undo</button></p>
+      <p class="local">Charts you save stay in this browser, on this device only. They are not sent to anyone, and they do not appear on your other devices. Clearing your browser data deletes them, and Safari on iPhone may delete them if you do not open this site for a week, so keep a backup.</p>
+      <p class="local"><button type="button" id="backup" class="text">Download a backup</button> <button type="button" id="restore" class="text">Add charts from a backup</button><input id="bfile" type="file" accept=".json,application/json" hidden> <span id="bsay" role="status"></span></p>
+    </section>
+    <div class="opts">
+      <div><span id="o1">Show with the birth chart</span><div class="seg" id="second" role="group" aria-labelledby="o1"></div></div>
+      <div class="lay"><span id="o2">Position</span><div class="seg" id="spot" role="group" aria-labelledby="o2"></div></div>
+    </div>
+    <div class="pair" id="pair">
+      <section class="board" aria-labelledby="bh">
+        <div class="head"><h2 id="bh">Birth</h2><div class="seg" id="style" role="group" aria-label="Chart style"></div></div>
+        <p id="cap" class="cap"></p>
+        <div class="seg" id="kind" role="group" aria-label="Birth chart"></div>
+        <svg id="kundli" viewBox="-3 -3 406 406" role="group" aria-label="Birth chart"></svg>
+        <div id="kundli-links" class="links" aria-live="polite"></div>
+      </section>
+      <section class="board" id="tpanel" aria-labelledby="th">
+        <div class="head"><h2 id="th">Transits now</h2><b id="clock"></b></div>
+        <p id="tcap" class="cap"></p>
+        <div class="seg" id="from" role="group" aria-label="Count transit houses from"></div>
+        <svg id="gochar" viewBox="-3 -3 406 406" role="group" aria-label="Live transit chart"></svg>
+        <div id="gochar-links" class="links" aria-live="polite"></div>
+      </section>
+      <section class="board" id="ppanel" aria-labelledby="ph" hidden>
+        <div class="head"><h2 id="ph">Progression</h2></div>
+        <p id="page" class="cap"></p>
+        <div class="seg" id="jump" role="group" aria-label="Move the date"></div>
+        <svg id="yatra" viewBox="-3 -3 406 406" role="group" aria-label="BNN progression chart"></svg>
+        <div id="yatra-links" class="links" aria-live="polite"></div>
+        <div class="when">
+          <label>Read for date<input id="pdate" type="date" max="2320-12-31"></label>
+          <label class="slide">Age<input id="age" type="range" min="0" max="1200" step="1"></label>
+        </div>
+        <p class="cap">Progressed planets over the birth chart: Jupiter, Saturn, Rahu and Ketu are filled yellow, the others have a yellow border.</p>
+      </section>
+    </div>
+    <p class="key">Select a planet to see lines to the houses it connects to: <i class="sw c75"></i>trine, 75% <i class="sw c50"></i>3rd, 7th and 11th, 50% <i class="sw c2"></i>2nd <i class="sw c12"></i>12th. A retrograde planet shows only its trine and 12th.</p>
+    <p class="key"><i class="sw to" style="margin-left:0"></i>In the birth chart, the arrow points to the planet it is heading towards: the next one by degree. Retrograde planets, Rahu and Ketu point to the planet behind them. Numbers on trine planets mark the ones that influence it on the way, in order.</p>
+    <p class="key">Hover over a house, or tap it, to see that house's trine. In each house, the highest degree sits nearest the next house. Numbers are signs, 1 for Aries. * means retrograde.</p>
+  </div>
+</header>
+<main>
+  <section class="band" aria-labelledby="wh">
+    <div class="wrap">
+      <div class="head whead"><h2 id="wh">Sky wheel</h2><div class="seg" id="wheel" role="group" aria-label="Divide the wheel by"></div><div class="seg" id="sky" role="group" aria-label="Which sky"></div></div>
+      <p id="wcap" class="cap"></p>
+      <div class="sky">
+        <svg id="wheelsvg" viewBox="-322 -322 644 644" role="group" aria-label="Sky wheel"></svg>
+        <div><div id="winfo" aria-live="polite"></div><table id="wlist"></table></div>
+      </div>
+    </div>
+  </section>
+  <section class="band red">
+    <div class="wrap hora">
+      <div>
+        <h2 id="hh">Hora</h2>
+        <p id="hnow"></p>
+        <div class="place">
+          <label for="seat">Your place now</label>
+          <input id="seat" role="combobox" aria-expanded="false" aria-controls="seats" aria-autocomplete="list" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Start typing a city" autocomplete="off">
+          <ul id="seats" class="places" role="listbox" aria-label="Matching places" hidden></ul>
+        </div>
+        <p id="hnote"></p>
+      </div>
+      <div id="horas"></div>
+    </div>
+  </section>
+  <section class="band" id="pband" hidden>
+    <div class="wrap">
+      <h2 id="bnnh">BNN progression</h2>
+      <div id="moves"></div>
+    </div>
+    <div class="wrap fast">
+      <h3>Faster planets</h3>
+      <table class="stack">
+        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>With birth</th><th>Trine to birth</th><th>Next meets</th><th>Enters</th></tr></thead>
+        <tbody id="fast"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="band" id="tband">
+    <div class="wrap">
+      <h2>Transits to the birth chart</h2>
+      <table class="stack">
+        <thead><tr><th>Planet</th><th>At birth</th><th>Now</th><th>House from lagna</th><th>House from Moon</th><th>Changes sign</th><th>Condition now</th></tr></thead>
+        <tbody id="transits"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="band tint">
+    <div class="wrap" id="facts" aria-live="polite"></div>
+  </section>
+  <section class="band tint flush">
+    <div class="wrap two">
+      <div id="house"></div>
+      <div>
+        <h2>Panchang at birth</h2>
+        <dl id="panchang"></dl>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <h2>Birth planet positions</h2>
+      <table class="stack">
+        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>Nakshatra</th><th>Nakshatra lord</th><th>Condition</th></tr></thead>
+        <tbody id="planets"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="band tint">
+    <div class="wrap">
+      <h2>Vimshottari dasha</h2>
+      <p id="now"></p>
+      <div id="dasha"></div>
+    </div>
+  </section>
+</main>
+<footer class="band red">
+  <div class="wrap">
+    <p>Whole-sign houses, dasha year of 365.25 days. BNN progression starts from the exact birth degree. Per sign it takes Jupiter 1 year, Saturn 2.5 years, Rahu and Ketu 1.5 years, the Sun, Mercury and Venus 1 month, Mars 1.5 months and the Moon 2.5 days. Horas divide the day and the night into 12 equal parts each. Planet positions by Astronomy Engine, stars from d3-celestial, places from GeoNames (CC BY 4.0).</p>
+    <p>Birth details are calculated in your browser and are not sent anywhere. Saved charts, your last chart and your place are kept in this browser only.</p>
+  </div>
+</footer>
+<script src="astronomy.js"></script>
+<script src="engine.js"></script>
+<script src="sky.js"></script>
+<script src="wheel.js"></script>
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
