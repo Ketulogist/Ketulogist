@@ -442,7 +442,7 @@
   const once = async job => { try { return await job(); } catch (e) { if (e?.code !== 'unavailable') throw e; await new Promise(r => setTimeout(r, 600 + Math.random() * 600)); return job(); } };
 
   async function connect() {
-    try { store = window.chartStore.open(); } catch (e) { return note(e instanceof SyntaxError ? 'The charts saved in this browser cannot be read, so they were left as they are and saving is off.' : 'This browser is blocking storage, so charts cannot be saved here. Private browsing can cause this.'); }
+    store = window.chartStore;
     const slow = setTimeout(() => note('Your saved charts are taking longer than usual to load.'), 10000);
     let first = true;
     store.onSnapshot(snap => {
@@ -463,7 +463,7 @@
     const cur = saved.find(r => r.id === openId), old = cur && (low(cur.who) === low(b.who) || sameBirth(cur, b)) ? cur : findSaved(b), ref = old ? store.doc(old.id) : store.doc();
     $('save').disabled = true;
     try { await once(() => ref.set(record(b))); openId = ref.id; show(b); note(old ? `Updated ${b.who}.` : `Saved ${b.who}.`, old && JSON.stringify(record(old)) !== JSON.stringify(record(b)) ? old : null); drawSaved(); }
-    catch (e) { fail(e?.code === 'quota_exceeded' ? 'Storage is full. Delete a saved chart, then save again.' : 'This chart could not be saved in this browser. Try again.', 'save'); }
+    catch (e) { fail(e?.code === 'quota_exceeded' ? 'Your account is full. Delete a saved chart, then save again.' : 'This chart could not be saved. Check your connection and try again.', 'save'); }
     $('save').disabled = false;
   });
   $('list').addEventListener('click', e => {
