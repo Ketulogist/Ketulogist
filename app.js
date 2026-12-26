@@ -86,8 +86,9 @@
     const lon = q => q.sign * 30 + q.deg, me = data.planets.find(q => q.name === p.name), back = me.retro;
     const next = data.planets.filter(q => q !== me).map(q => ({ name: q.name, sign: q.sign, deg: q.deg, back, gap: ((back ? lon(me) - lon(q) : lon(q) - lon(me)) + 360) % 360 })).sort((a, b) => a.gap - b.gap)[0];
     // Planets in its trine whose degree lies on the way, in the order they are reached. If the way leaves the sign,
-    // that is every degree left in the sign.
-    next.via = data.planets.filter(q => q.name !== next.name && [4, 8].includes((q.sign - me.sign + 12) % 12)).map(q => ({ name: q.name, sign: q.sign, deg: q.deg, gap: back ? me.deg - q.deg : q.deg - me.deg })).filter(q => q.gap > 0 && q.gap < next.gap).sort((a, b) => a.gap - b.gap);
+    // that is every degree left in the sign. The next planet is the first one met in its own sign, so any other planet there
+    // lies beyond it and is never on the way.
+    next.via = data.planets.filter(q => q.name !== next.name && (q.sign !== next.sign || next.sign === me.sign) && [4, 8].includes((q.sign - me.sign + 12) % 12)).map(q => ({ name: q.name, sign: q.sign, deg: q.deg, gap: back ? me.deg - q.deg : q.deg - me.deg })).filter(q => q.gap > 0 && q.gap < next.gap).sort((a, b) => a.gap - b.gap);
     return next;
   }
 
