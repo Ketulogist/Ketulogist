@@ -23,8 +23,10 @@ form{display:grid;grid-template-columns:4fr 3.4fr 3.4fr 4.6fr 5fr;gap:10px 14px;
 .saved{margin-top:14px;padding-top:16px;border-top:1px solid var(--rule)}
 .shead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;min-height:46px}.shead h2{font-size:24px;margin:0}.shead input{flex:0 1 240px;margin:0}.shead .line{margin-left:auto}
 #list{display:flex;flex-wrap:wrap;gap:8px;max-height:196px;overflow:auto;margin-top:10px}#list:empty{display:none}
-#list button{text-align:left;background:#1a1a1a;color:var(--ink);border:1.5px solid transparent;border-radius:4px;padding:6px 14px;min-height:52px;font-weight:700;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
-#list button:hover{border-color:var(--soft)}#list button[aria-pressed=true]{border-color:var(--line);background:var(--pick)}
+#list .card{display:flex;max-width:100%;background:#1a1a1a;border:1.5px solid transparent;border-radius:4px}#list .card:hover{border-color:var(--soft)}#list .card.on{border-color:var(--line);background:var(--pick)}
+#list button{text-align:left;background:none;color:var(--ink);border:0;border-radius:4px;padding:6px 14px;min-height:52px;font-weight:700;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+#list .ed{flex:none;font-weight:500;color:var(--line);border-left:1px solid var(--rule);border-radius:0 3px 3px 0}#list .ed:hover{background:#ffffff14}#list button:focus-visible{outline-offset:-3px}
+#editing{order:-1;font-size:17px;border-left:4px solid var(--line);padding-left:12px}#editing b{overflow-wrap:anywhere}form.edit #save{background:#b4122b;border-color:#b4122b;color:var(--on);flex:2}form.edit #save:hover{background:#940c21}form.edit .go{background:none;border:1.5px solid var(--line);color:var(--ink);font-size:16px;font-weight:500}form.edit .go:hover{background:var(--pick)}
 #list small{display:block;font-weight:400;font-size:14px;color:var(--soft)}#note{font-size:15px;margin-top:8px}
 .opts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px auto 0;max-width:1080px;padding-top:18px;border-top:1px solid var(--rule)}.opts>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:15px;font-weight:500}
 .links{font-size:15px}.links:not(:empty){margin-top:12px;padding:12px 14px;background:#161616;border-radius:4px}.links h3{font:400 21px/1.15 "Rozha One",Georgia,serif;margin:0 0 6px}.links dl div{grid-template-columns:minmax(0,1fr);padding:6px 0}.links dt b{color:var(--ink)}

@@ -411,18 +411,19 @@
     e.preventDefault();
     if ($('place').value.trim() && !zone && !$('tz').value.trim()) settle();
     const b = read();
-    if (b) { show(b); openId = findSaved(b)?.id || ''; drawSaved(); }
+    if (b) { show(b); openId = editId || findSaved(b)?.id || ''; drawSaved(); }
   });
-  function show(b) {
+  function show(b, still) {
     cast(b);
     try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {}
     keep();
+    if (still) return;
     const r = $('kundli').getBoundingClientRect();
     if (r.bottom > innerHeight) $('pair').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
 
   // ---- Saved charts: one private document per chart, holding birth details only. Everything else is calculated on opening. ----
-  let store = null, saved = null, openId = '', undone = null;
+  let store = null, saved = null, openId = '', editId = '', undone = null;
   const PARTS = ['who', 'date', 'time', 'place', 'lat', 'lon', 'zone', 'tz', 'node'];
   const record = b => Object.fromEntries(PARTS.map(k => [k, b[k]]));
   const low = s => String(s || '').trim().toLowerCase();
@@ -433,11 +434,23 @@
 
   function drawSaved() {
     if (!saved) return;
-    const q = plain($('find').value.trim()), f = document.activeElement?.dataset?.id, cur = saved.find(r => r.id === openId);
+    const q = plain($('find').value.trim()), at = document.activeElement?.dataset, f = at?.id || at?.edit, part = at?.edit ? 'edit' : 'id', cur = saved.find(r => r.id === openId);
     $('find').hidden = saved.length < 7 && !q;
-    $('list').innerHTML = saved.filter(r => plain(r.who).includes(q)).map(r => `<button type="button" data-id="${esc(r.id)}" aria-pressed="${r.id === openId}">${esc(r.who)}<small>${esc(niceDate(r.date))}, ${esc(r.time.slice(0, 5))}, ${esc(r.place.split(',')[0] || 'coordinates')}</small></button>`).join('');
-    if (f) [...$('list').children].find(b => b.dataset.id === f)?.focus({ preventScroll: true });
+    $('list').innerHTML = saved.filter(r => plain(r.who).includes(q)).map(r => `<div class="card${r.id === openId ? ' on' : ''}"><button type="button" data-id="${esc(r.id)}" aria-pressed="${r.id === openId}">${esc(r.who)}<small>${esc(niceDate(r.date))}, ${esc(r.time.slice(0, 5))}, ${esc(r.place.split(',')[0] || 'coordinates')}</small></button><button type="button" class="ed" data-edit="${esc(r.id)}" aria-label="Edit ${esc(r.who)}">Edit</button></div>`).join('');
+    if (f) [...$('list').querySelectorAll('button')].find(b => b.dataset[part] === f)?.focus({ preventScroll: true });
     $('del').hidden = !cur; if (cur) $('del').textContent = `Delete ${cur.who}`;
+  }
+  // While a saved chart is being edited, Save always updates that chart, whatever is changed in it
+  function editing(id) {
+    const r = saved?.find(r => r.id === id);
+    editId = id; $('editing').hidden = !id; $('form').classList.toggle('edit', !!id);
+    if (r) $('editwho').textContent = r.who;
+    $('save').textContent = id ? 'Save changes' : 'Save';
+  }
+  function stopEdit() {
+    const r = saved?.find(r => r.id === editId);
+    editing(''); $('err').hidden = true;
+    if (r) { openId = r.id; put(record(r)); show(record(r), true); note(`${r.who} was not changed.`); drawSaved(); }
   }
   const once = async job => { try { return await job(); } catch (e) { if (e?.code !== 'unavailable') throw e; await new Promise(r => setTimeout(r, 600 + Math.random() * 600)); return job(); } };
 
@@ -448,7 +461,7 @@
     store.onSnapshot(snap => {
       saved = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(r => r.who && /^\d{4}-\d\d-\d\d$/.test(r.date) && typeof r.time === 'string' && typeof r.place === 'string').sort((a, b) => a.who.localeCompare(b.who));
       if (!openId) openId = findSaved(birth)?.id || '';
-      if (!snap.metadata.fromCache) { clearTimeout(slow); if (first) { first = false; note(saved.length ? 'Choose a name to open that chart.' : 'No charts saved yet. Enter the birth details and a name, then press Save.'); } }
+      if (!snap.metadata.fromCache) { clearTimeout(slow); if (first) { first = false; if (editId) { openId = editId; editing(saved.some(r => r.id === editId) ? editId : ''); } note(saved.length ? 'Choose a name to open that chart.' : 'No charts saved yet. Enter the birth details and a name, then press Save.'); } }
       drawSaved();
     }, () => { clearTimeout(slow); store = null; note('Your saved charts cannot be read. Reload the page to try again.'); });
   }
@@ -460,33 +473,37 @@
     if (!b.who) return fail('Enter a name to save this chart.', 'who');
     if (!store || !saved) return fail('Saved charts have not loaded, so this chart was not saved. Try again in a moment.', 'who');
     // Correct or rename the open chart, else reuse an identical one, else add a new one
-    const cur = saved.find(r => r.id === openId), old = cur && (low(cur.who) === low(b.who) || sameBirth(cur, b)) ? cur : findSaved(b), ref = old ? store.doc(old.id) : store.doc();
+    const cur = saved.find(r => r.id === openId), old = editId ? saved.find(r => r.id === editId) : cur && (low(cur.who) === low(b.who) || sameBirth(cur, b)) ? cur : findSaved(b), ref = editId ? store.doc(editId) : old ? store.doc(old.id) : store.doc();
     $('save').disabled = true;
-    try { await once(() => ref.set(record(b))); openId = ref.id; show(b); note(old ? `Updated ${b.who}.` : `Saved ${b.who}.`, old && JSON.stringify(record(old)) !== JSON.stringify(record(b)) ? old : null); drawSaved(); }
+    try { await once(() => ref.set(record(b))); openId = ref.id; editing(''); show(b); note(old ? `Updated ${b.who}.` : `Saved ${b.who}.`, old && JSON.stringify(record(old)) !== JSON.stringify(record(b)) ? old : null); drawSaved(); }
     catch (e) { fail(e?.code === 'quota_exceeded' ? 'Your account is full. Delete a saved chart, then save again.' : 'This chart could not be saved. Check your connection and try again.', 'save'); }
     $('save').disabled = false;
   });
   $('list').addEventListener('click', e => {
-    const r = saved.find(r => r.id === e.target.closest('button')?.dataset.id);
+    const hit = e.target.closest('button')?.dataset, r = saved.find(r => r.id === (hit?.id || hit?.edit));
     if (!r) return;
     const b = record(r);
     $('err').hidden = true;
-    try { show(b); } catch { return note(`${r.who} has birth details that cannot be read.`); }
-    openId = r.id; put(b); keep(); note(`Showing ${r.who}.`); drawSaved();
+    try { show(b, hit.edit); } catch { return note(`${r.who} has birth details that cannot be read.`); }
+    openId = r.id; put(b); editing(hit.edit ? r.id : ''); keep(); drawSaved();
+    if (!hit.edit) return note(`Showing ${r.who}.`);
+    note(`Change the details of ${r.who} above, then press Save changes.`);
+    $('form').scrollIntoView({ block: 'nearest' }); $('who').focus({ preventScroll: true });
   });
   $('del').addEventListener('click', async () => {
     const r = saved?.find(r => r.id === openId);
     if (!r || !store) return;
     $('del').disabled = true;
-    try { await once(() => store.doc(r.id).delete()); openId = ''; note(`Deleted ${r.who}.`, r); drawSaved(); $('undo').focus(); } catch { note(`${r.who} could not be deleted. Try again.`); }
+    try { await once(() => store.doc(r.id).delete()); openId = ''; if (editId === r.id) editing(''); note(`Deleted ${r.who}.`, r); drawSaved(); $('undo').focus(); } catch { note(`${r.who} could not be deleted. Try again.`); }
     $('del').disabled = false;
   });
   $('undo').addEventListener('click', async () => {
     const r = undone;
     if (!r || !store) return;
-    try { await once(() => store.doc(r.id).set(record(r))); if (findSaved(birth)?.id === r.id || (low(birth.who) === low(r.who) && sameBirth(birth, r))) openId = r.id; note(`${r.who} is back.`); drawSaved(); } catch { note(`${r.who} could not be restored. Try again.`, r); }
+    try { await once(() => store.doc(r.id).set(record(r))); if (openId === r.id) { put(record(r)); show(record(r), true); } if (findSaved(birth)?.id === r.id || (low(birth.who) === low(r.who) && sameBirth(birth, r))) openId = r.id; note(`${r.who} is back.`); drawSaved(); } catch { note(`${r.who} could not be restored. Try again.`, r); }
   });
   $('find').addEventListener('input', drawSaved);
+  $('cancel').addEventListener('click', () => { stopEdit(); keep(); });
 
   // ---- Place search ----
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -593,7 +610,7 @@
 
   // ---- Start, and carry state over when a new version loads ----
   const hot = null, FIELDS = ['who', 'date', 'time', 'place', 'lat', 'lon', 'tz', 'node'];
-  const keep = () => hot?.snapshot?.(() => ({ birth, view, zone, seat, pdate, form: Object.fromEntries(FIELDS.map(i => [i, $(i).value])) }));
+  const keep = () => hot?.snapshot?.(() => ({ birth, view, zone, seat, pdate, editId, form: Object.fromEntries(FIELDS.map(i => [i, $(i).value])) }));
   $('form').addEventListener('input', keep);
   function start(s) {
     let b = s?.birth;
@@ -603,7 +620,7 @@
     put(birth);
     if (s?.pdate) pdate = s.pdate;
     if (s?.view) { view = { ...view, ...s.view }; buttons(); drawChart(); }
-    if (s?.form) { for (const i of FIELDS) if (s.form[i] != null) $(i).value = s.form[i]; zone = s.zone; }
+    if (s?.form) { for (const i of FIELDS) if (s.form[i] != null) $(i).value = s.form[i]; zone = s.zone; editId = s.editId || ''; }
     let at = s?.seat;
     if (!at) try { at = JSON.parse(localStorage.getItem(SEAT)); } catch {}
     if (at) sit(at);

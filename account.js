@@ -95,7 +95,7 @@
     if (error) gate('Sign-in could not start. Check your connection and try again.');
   });
   // Coming back with the browser's Back button can restore the page with the button still off
-  addEventListener('pageshow', () => { $('google').disabled = false; });
+  addEventListener('pageshow', () => { if ($('google')) $('google').disabled = false; });
   $('out').addEventListener('click', async () => {
     $('out').disabled = true;
     // Only this device. The last chart goes too, so the next person here does not see it.
