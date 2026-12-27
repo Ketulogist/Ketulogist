@@ -182,20 +182,76 @@
   }
 
   // ---- BNN progression ----
-  // Years per sign. Movement starts at the exact birth degree and is even. Only the nodes
-  // go backwards: a planet retrograde at birth still moves forward and keeps its mark.
-  // The five faster paces are the app owner's choice: months per sign, and days for the Moon. A month is a twelfth of a year.
-  const BNN = { Jupiter: 1, Saturn: 2.5, Rahu: -1.5, Ketu: -1.5, Sun: 1 / 12, Moon: 2.5 / DASHA_YEAR, Mars: 1.5 / 12, Mercury: 1 / 12, Venus: 1 / 12 };
+  // The app owner's 15 rules. Years a planet takes for one period, which is also one round of the zodiac. The nodes go backwards.
+  const BNN = { Jupiter: 11.8613, Saturn: 29.4568, Rahu: -6793.5 / DASHA_YEAR, Ketu: -6793.5 / DASHA_YEAR };
+  const TURNING = ['Jupiter', 'Saturn', 'Mars', 'Mercury', 'Venus'];
+  const EVEN = ['Mercury', 'Venus']; // retrograde together, these two still show it
+
+  // Rule 15: did a retrograde planet at 27 degrees or more come back into this sign from the next one?
+  function cameBack(p, birth) {
+    if (p.deg < 27) return false;
+    const at = d => sidereal(p.name, A.MakeTime(new Date(birth - d * DAY)));
+    for (let d = 1, last = p.lon; d < 200; d++) {
+      const lon = at(d);
+      if (Math.floor(lon / 30) !== p.sign) return true;
+      if (mod(lon - last + 180, 360) < 180) return false; // still moving forward then, so it turned inside this sign
+      last = lon;
+    }
+    return false;
+  }
+
+  // Does a planet retrograde at birth act as one? Rules 11 to 15. Returns why not, or '' when it does
+  function cancelled(p, planets, birth) {
+    for (const n of ['Rahu', 'Ketu']) {
+      const gap = mod(p.sign - planets.find(q => q.name === n).sign, 12);
+      if (gap === 0) return `it is with ${n}`;
+      if (gap === 1) return `${n} is in the sign behind it`;
+    }
+    const other = planets.find(q => q !== p && q.retro && TURNING.includes(q.name) && [0, 1, 11].includes(mod(q.sign - p.sign, 12)) && !(EVEN.includes(p.name) && EVEN.includes(q.name)));
+    if (other) return `${other.name}, also retrograde, is in ${other.sign === p.sign ? 'the same' : 'the next or previous'} sign`;
+    return cameBack(p, birth) ? `it has just come back into ${SIGNS[p.sign]}` : '';
+  }
+
+  // Signs counted from the birth sign, period by period. The last one listed goes on: by one sign a period for
+  // Jupiter and Saturn, and unchanged for Mars, Mercury and Venus, whose periods are Saturn's.
+  function path(p, turns, withJupiter) {
+    if (TURNING.indexOf(p.name) < 2) return !turns ? [0] : p.name === 'Jupiter' || withJupiter ? [0, -1, 1] : [-1, 0, 1]; // rules 2, 3, 8, 9
+    const kind = p.sign % 3; // 0 movable, 1 fixed, 2 common
+    if (turns) return [...(withJupiter ? [0, -1] : [-1, 0]), kind === 2 ? 0 : 1]; // rule 10
+    return [[0, 1], [0, 0, 1], [0]][kind]; // rule 7
+  }
+
+  // Where each planet works from at the time ms. The Sun and Moon stay at their birth position, so they are not listed.
+  // sign, from, to: the sign of its period and when that runs; to is null for a planet that has made its last move.
+  // round: only for the four slow planets, the even movement through all signs from the exact birth degree.
   function progress(planets, birth, ms) {
-    const years = (ms - birth) / (DASHA_YEAR * DAY);
-    return Object.entries(BNN).map(([name, pace]) => {
-      const from = planets.find(p => p.name === name), rate = 30 / pace; // degrees a year
-      const lon = mod(from.lon + rate * years, 360), p = { name, ...describe(lon), retro: from.retro };
-      const until = to => ms + mod(rate > 0 ? to - lon : lon - to, 360) / Math.abs(rate) * DASHA_YEAR * DAY;
-      p.turn = { at: until(rate > 0 ? (p.sign + 1) * 30 : p.sign * 30), sign: mod(p.sign + Math.sign(rate), 12) };
-      p.together = planets.filter(q => q.sign === p.sign).map(q => q.name);
-      p.trine = planets.filter(q => q.sign !== p.sign && mod(q.sign - p.sign, 4) === 0).map(q => q.name);
-      p.meets = planets.filter(q => q.name !== name).map(q => ({ name: q.name, at: until(q.lon) })).sort((a, b) => a.at - b.at)[0];
+    const YEAR = DASHA_YEAR * DAY, by = n => planets.find(p => p.name === n), at = s => ({
+      together: planets.filter(q => q.sign === s).map(q => q.name),
+      trine: planets.filter(q => q.sign !== s && mod(q.sign - s, 4) === 0).map(q => q.name)
+    });
+    // The first period is cut short by the part of the sign already covered at birth (rules 4 and 5)
+    const start = (name, k) => { const P = BNN[name], left = P > 0 ? 1 - by(name).deg / 30 : by(name).deg / 30; return k < 1 ? birth : birth + (left + k - 1) * Math.abs(P) * YEAR; };
+    const count = name => { let k = 0; while (start(name, k + 1) <= ms) k++; return k; };
+    return ['Jupiter', 'Saturn', 'Rahu', 'Ketu', 'Mars', 'Mercury', 'Venus'].map(name => {
+      const me = by(name), slow = name in BNN, clock = slow ? name : 'Saturn', k = count(clock), node = BNN[name] < 0;
+      const why = !node && me.retro ? cancelled(me, planets, birth) : '', turns = !node && me.retro && !why;
+      const withJupiter = [0, 4, 6, 8].includes(mod(by('Jupiter').sign - me.sign, 12)), steps = node ? [] : path(me, turns, withJupiter), end = steps.length - 1;
+      const signAt = i => mod(me.sign + (node ? -i : i <= end ? steps[i] : steps[end] + (slow ? i - end : 0)), 12);
+      const p = { name, retro: me.retro, turns, why, withJupiter, sign: signAt(k) };
+      let a = k, b = k + 1;
+      while (a > 0 && signAt(a - 1) === p.sign) a--;
+      while (!slow && b <= end && signAt(b) === p.sign) b++;
+      p.from = start(clock, a);
+      p.to = slow || b <= end ? start(clock, b) : null;
+      p.next = p.to && signAt(b);
+      Object.assign(p, at(p.sign));
+      if (slow) {
+        const rate = 360 / BNN[name], lon = mod(me.lon + rate * (ms - birth) / YEAR, 360), r = p.round = describe(lon);
+        const until = to => ms + mod(rate > 0 ? to - lon : lon - to, 360) / Math.abs(rate) * YEAR;
+        r.turn = { at: until(rate > 0 ? (r.sign + 1) * 30 : r.sign * 30), sign: mod(r.sign + Math.sign(rate), 12) };
+        r.meets = planets.filter(q => q.name !== name).map(q => ({ name: q.name, at: until(q.lon) })).sort((x, y) => x.at - y.at)[0];
+        Object.assign(r, at(r.sign));
+      }
       return p;
     });
   }
