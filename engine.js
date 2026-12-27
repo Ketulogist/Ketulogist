@@ -212,16 +212,23 @@
     return cameBack(p, birth) ? `it has just come back into ${SIGNS[p.sign]}` : '';
   }
 
+  // Two planets in each other's signs exchange: both work from their own signs until Saturn's first change of period,
+  // then go back to their birth signs. This is the app owner's description, since the 15 rules only mention it.
+  const partner = (p, planets) => planets.find(q => q !== p && SIGN_LORD[p.sign] === q.name && SIGN_LORD[q.sign] === p.name);
+
   // Signs counted from the birth sign, period by period. The last one listed goes on: by one sign a period for
-  // Jupiter and Saturn, and unchanged for Mars, Mercury and Venus, whose periods are Saturn's.
-  function path(p, turns, withJupiter) {
-    if (TURNING.indexOf(p.name) < 2) return !turns ? [0] : p.name === 'Jupiter' || withJupiter ? [0, -1, 1] : [-1, 0, 1]; // rules 2, 3, 8, 9
-    const kind = p.sign % 3; // 0 movable, 1 fixed, 2 common
-    if (turns) return [...(withJupiter ? [0, -1] : [-1, 0]), kind === 2 ? 0 : 1]; // rule 10
-    return [[0, 1], [0, 0, 1], [0]][kind]; // rule 7
+  // Jupiter and Saturn, and unchanged for the others, whose periods are Saturn's. own is the distance to a planet's
+  // own sign when it is in exchange. Jupiter has shorter periods than Saturn, so progress() handles its exchange.
+  function path(p, turns, withJupiter, own) {
+    const kind = p.sign % 3, last = p.name !== 'Saturn' && kind === 2 ? 0 : 1; // 0 movable, 1 fixed, 2 common
+    if (p.name === 'Jupiter') return turns ? [0, -1, 1] : [0]; // rules 2 and 8
+    if (p.name === 'Sun' || p.name === 'Moon') return [own, 0]; // rule 6, apart from an exchange
+    if (own) return turns ? [own, 0, -1, last] : [own, 0, last];
+    if (turns) return [...(withJupiter ? [0, -1] : [-1, 0]), last]; // rules 9 and 10
+    return p.name === 'Saturn' ? [0] : [[0, 1], [0, 0, 1], [0]][kind]; // rules 3 and 7
   }
 
-  // Where each planet works from at the time ms. The Sun and Moon stay at their birth position, so they are not listed.
+  // Where each planet works from at the time ms. The Sun and Moon stay at their birth position, so they are listed only during an exchange.
   // sign, from, to: the sign of its period and when that runs; to is null for a planet that has made its last move.
   // round: only for the four slow planets, the even movement through all signs from the exact birth degree.
   function progress(planets, birth, ms) {
@@ -231,19 +238,27 @@
     });
     // The first period is cut short by the part of the sign already covered at birth (rules 4 and 5)
     const start = (name, k) => { const P = BNN[name], left = P > 0 ? 1 - by(name).deg / 30 : by(name).deg / 30; return k < 1 ? birth : birth + (left + k - 1) * Math.abs(P) * YEAR; };
-    const count = name => { let k = 0; while (start(name, k + 1) <= ms) k++; return k; };
-    return ['Jupiter', 'Saturn', 'Rahu', 'Ketu', 'Mars', 'Mercury', 'Venus'].map(name => {
-      const me = by(name), slow = name in BNN, clock = slow ? name : 'Saturn', k = count(clock), node = BNN[name] < 0;
+    const saturnMoves = start('Saturn', 1);
+    return ['Jupiter', 'Saturn', 'Rahu', 'Ketu', 'Mars', 'Mercury', 'Venus', 'Sun', 'Moon'].map(name => {
+      const me = by(name), slow = name in BNN, clock = slow ? name : 'Saturn', node = BNN[name] < 0, other = partner(me, planets);
+      if ((name === 'Sun' || name === 'Moon') && !(other && ms < saturnMoves)) return null;
       const why = !node && me.retro ? cancelled(me, planets, birth) : '', turns = !node && me.retro && !why;
-      const withJupiter = [0, 4, 6, 8].includes(mod(by('Jupiter').sign - me.sign, 12)), steps = node ? [] : path(me, turns, withJupiter), end = steps.length - 1;
+      const withJupiter = [0, 4, 6, 8].includes(mod(by('Jupiter').sign - me.sign, 12)), own = other ? other.sign - me.sign : 0;
+      const steps = node ? [] : path(me, turns, withJupiter, own), end = steps.length - 1;
       const signAt = i => mod(me.sign + (node ? -i : i <= end ? steps[i] : steps[end] + (slow ? i - end : 0)), 12);
-      const p = { name, retro: me.retro, turns, why, withJupiter, sign: signAt(k) };
-      let a = k, b = k + 1;
-      while (a > 0 && signAt(a - 1) === p.sign) a--;
-      while (!slow && b <= end && signAt(b) === p.sign) b++;
-      p.from = start(clock, a);
-      p.to = slow || b <= end ? start(clock, b) : null;
-      p.next = p.to && signAt(b);
+      // Every stay in a sign, from birth to two periods past ms. Stays in the same sign one after the other are one stay.
+      let stays = [];
+      for (let k = 0; slow ? k < 2 || start(clock, k - 2) <= ms : k <= end; k++) stays.push({ from: start(clock, k), sign: signAt(k) });
+      if (name === 'Jupiter' && other) {
+        // Its periods run from its own sign during the exchange, and from its birth sign afterwards
+        const then = stays.filter(s => s.from <= saturnMoves).pop();
+        stays = [...stays.filter(s => s.from < saturnMoves).map(s => ({ ...s, sign: mod(s.sign + own, 12) })), { from: saturnMoves, sign: then.sign }, ...stays.filter(s => s.from > saturnMoves)];
+      }
+      stays = stays.filter((s, i) => !i || s.sign !== stays[i - 1].sign);
+      const i = stays.findLastIndex(s => s.from <= ms), p = { name, retro: me.retro, turns, why, withJupiter, sign: stays[i].sign, from: stays[i].from };
+      p.to = stays[i + 1]?.from ?? null;
+      p.next = stays[i + 1]?.sign ?? null;
+      p.exchange = other ? { with: other.name, sign: other.sign, until: saturnMoves } : null;
       Object.assign(p, at(p.sign));
       if (slow) {
         const rate = 360 / BNN[name], lon = mod(me.lon + rate * (ms - birth) / YEAR, 360), r = p.round = describe(lon);
@@ -253,7 +268,7 @@
         Object.assign(r, at(r.sign));
       }
       return p;
-    });
+    }).filter(Boolean);
   }
 
   const api = { chart, progress, skyAt, horas, nextSign, subPeriods, toUTC, zoneOffset, SIGNS, RASHIS, SIGN_LORD, NAKSHATRAS, NAKSHATRA_LORD: n => DASHA[n % 9][0] };

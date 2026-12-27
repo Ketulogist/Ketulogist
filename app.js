@@ -166,7 +166,9 @@
     const star = p => p.name + (p.retro && p.name !== 'Rahu' && p.name !== 'Ketu' ? '*' : '');
     const rows = l => l.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     // Whether a planet retrograde at birth works from the sign behind it, and the reason
-    const turn = p => !p.retro || p.name === 'Rahu' || p.name === 'Ketu' ? '' : p.why ? `No effect, because ${p.why}` : p.name === 'Jupiter' ? 'Works from the sign behind it in its second period' : `Works from the sign behind it ${p.withJupiter ? 'second, because it is in 1, 5, 7 or 9 with Jupiter' : 'first, because it is not in 1, 5, 7 or 9 with Jupiter'}`;
+    const turn = p => !p.retro || p.name === 'Rahu' || p.name === 'Ketu' ? '' : p.why ? `No effect, because ${p.why}` : p.exchange && p.name !== 'Jupiter' ? 'Works from the sign behind it after its exchange and its birth sign' : p.name === 'Jupiter' ? 'Works from the sign behind it in its second period' : `Works from the sign behind it ${p.withJupiter ? 'second, because it is in 1, 5, 7 or 9 with Jupiter' : 'first, because it is not in 1, 5, 7 or 9 with Jupiter'}`;
+    // Each pair in exchange is named once
+    $('swap').innerHTML = moved.filter(p => p.exchange && data.planets.findIndex(q => q.name === p.name) < data.planets.findIndex(q => q.name === p.exchange.with) || p.exchange && !moved.some(q => q.name === p.exchange.with)).map(p => { const x = p.exchange, was = data.planets.find(q => q.name === p.name).sign; const on = ms < x.until; return `<b>${p.name} and ${x.with} ${on ? 'are' : 'were'} in exchange.</b> ${p.name} ${on ? 'works' : 'worked'} from its own sign ${J.SIGNS[x.sign]} and ${x.with} from its own sign ${J.SIGNS[was]} until ${day(x.until)}, when Saturn first ${on ? 'changes' : 'changed'} period. ${on ? 'After that' : 'Now'} they count from their birth signs again.`; }).join('<br>');
     $('moves').innerHTML = moved.filter(p => p.round).map(p => {
       const r = p.round, span = `${day(p.from)} to ${day(p.to)}`, back = turn(p) && ['Retrograde', turn(p)];
       return `<section><h3>${star(p)} in ${J.SIGNS[long ? p.sign : r.sign]}</h3><dl>${rows(long
