@@ -230,6 +230,7 @@
 
   // Where each planet works from at the time ms. The Sun and Moon stay at their birth position, so they are listed only during an exchange.
   // sign, from, to: the sign of its period and when that runs; to is null for a planet that has made its last move.
+  // deg: how far a slow planet is through its period, as degrees of the sign. It starts at the birth degree, and the nodes count down.
   // round: only for the four slow planets, the even movement through all signs from the exact birth degree.
   function progress(planets, birth, ms) {
     const YEAR = DASHA_YEAR * DAY, by = n => planets.find(p => p.name === n), at = s => ({
@@ -263,6 +264,7 @@
       p.exchange = other ? { with: other.name, sign: other.sign, from: swap, until: back } : null;
       Object.assign(p, at(p.sign));
       if (slow) {
+        p.deg = mod(me.deg + 30 * (ms - birth) / (BNN[name] * YEAR), 30);
         const rate = 360 / BNN[name], lon = mod(me.lon + rate * (ms - birth) / YEAR, 360), r = p.round = describe(lon);
         const until = to => ms + mod(rate > 0 ? to - lon : lon - to, 360) / Math.abs(rate) * YEAR;
         r.turn = { at: until(rate > 0 ? (r.sign + 1) * 30 : r.sign * 30), sign: mod(r.sign + Math.sign(rate), 12) };
