@@ -145,7 +145,7 @@
   }
 
   // ---- BNN progression ----
-  const YEAR = 365.25 * DAY, SLOW = ['Jupiter', 'Saturn', 'Rahu', 'Ketu'];
+  const YEAR = 365.25 * DAY, SLOW = ['Jupiter', 'Saturn', 'Rahu', 'Ketu'], SWAPS = ['Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
   // Date buttons: [id, label, spoken label, years, months, days]
   const JUMPS = [['y-', '−1y', 'Back 1 year', -1, 0, 0], ['m-', '−1m', 'Back 1 month', 0, -1, 0], ['d-', '−1d', 'Back 1 day', 0, 0, -1], ['now', 'Today', 'Today', 0, 0, 0], ['d+', '+1d', 'Forward 1 day', 0, 0, 1], ['m+', '+1m', 'Forward 1 month', 0, 1, 0], ['y+', '+1y', 'Forward 1 year', 1, 0, 0]];
   $('jump').innerHTML = JUMPS.map(([id, text, say], i) => `<button type="button" id="jump-${id}" data-i="${i}" aria-label="${say}">${text}</button>`).join('');
@@ -166,9 +166,17 @@
     const star = p => p.name + (p.retro && p.name !== 'Rahu' && p.name !== 'Ketu' ? '*' : '');
     const rows = l => l.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     // Whether a planet retrograde at birth works from the sign behind it, and the reason
-    const turn = p => !p.retro || p.name === 'Rahu' || p.name === 'Ketu' ? '' : p.why ? `No effect, because ${p.why}` : p.exchange && p.name !== 'Jupiter' ? 'Works from the sign behind it after its exchange and its birth sign' : p.name === 'Jupiter' ? 'Works from the sign behind it in its second period' : `Works from the sign behind it ${p.withJupiter ? 'second, because it is in 1, 5, 7 or 9 with Jupiter' : 'first, because it is not in 1, 5, 7 or 9 with Jupiter'}`;
-    // Each pair in exchange is named once
-    $('swap').innerHTML = moved.filter(p => p.exchange && data.planets.findIndex(q => q.name === p.name) < data.planets.findIndex(q => q.name === p.exchange.with) || p.exchange && !moved.some(q => q.name === p.exchange.with)).map(p => { const x = p.exchange, was = data.planets.find(q => q.name === p.name).sign; const on = ms < x.until; return `<b>${p.name} and ${x.with} ${on ? 'are' : 'were'} in exchange.</b> ${p.name} ${on ? 'works' : 'worked'} from its own sign ${J.SIGNS[x.sign]} and ${x.with} from its own sign ${J.SIGNS[was]} until ${day(x.until)}, when Saturn first ${on ? 'changes' : 'changed'} period. ${on ? 'After that' : 'Now'} they count from their birth signs again.`; }).join('<br>');
+    const turn = p => !p.retro || p.name === 'Rahu' || p.name === 'Ketu' ? '' : p.why ? `No effect, because ${p.why}` : p.exchange && p.name !== 'Jupiter' ? (p.withJupiter ? 'The exchange takes the place of the move to the sign behind it' : 'Works from the sign behind it until the exchange') : p.name === 'Jupiter' ? 'Works from the sign behind it in its second period' : `Works from the sign behind it ${p.withJupiter ? 'second, because it is in 1, 5, 7 or 9 with Jupiter' : 'first, because it is not in 1, 5, 7 or 9 with Jupiter'}`;
+    // Each pair in exchange is described once: when it holds, whom each planet had beside it at birth, and what activates it
+    const natal = n => data.planets.find(q => q.name === n), pairs = moved.filter(p => p.exchange && (!SWAPS.includes(p.exchange.with) || SWAPS.indexOf(p.name) < SWAPS.indexOf(p.exchange.with)) && p.name !== 'Sun' && p.name !== 'Moon');
+    $('swap').innerHTML = pairs.map(p => {
+      const x = p.exchange, two = [natal(p.name), natal(x.with)], [m, o] = two, on = ms >= x.from && ms < x.until;
+      const beside = two.map((q, i) => [q, two[1 - i], data.planets.filter(r => r !== q && r.sign === q.sign).map(r => r.name)]).filter(b => b[2].length);
+      const near = placed.filter(q => q.name === 'Jupiter' || q.name === 'Saturn').flatMap(q => two.filter(t => [0, 4, 6, 8].includes((q.sign - t.sign + 12) % 12)).map(t => `${q.name} in ${J.SIGNS[q.sign]} is ${q.sign === t.sign ? 'in one of the two signs' : `in ${(q.sign - t.sign + 12) % 12 + 1}th from ${J.SIGNS[t.sign]}`}`));
+      return `<b>${m.name} and ${o.name} ${on ? 'are in exchange now' : ms < x.from ? 'will exchange signs' : 'have been in exchange'}.</b> From ${day(x.from)} to ${day(x.until)}, ${m.name} works from ${J.SIGNS[o.sign]} and ${o.name} from ${J.SIGNS[m.sign]}, their own signs. Before and after, they count from their birth signs.`
+        + (beside.length ? `<br>${beside.map(([q, r, l]) => `${new Intl.ListFormat('en-GB').format(l)} ${l.length > 1 ? 'were' : 'was'} with ${q.name} at birth: ${q.name} brings that influence along, and ${r.name} joins ${l.length > 1 ? 'them' : 'it'} in ${J.SIGNS[q.sign]}.`).join(' ')}` : '')
+        + `<br>${near.length ? `Activated on this date: ${near.join(', and ')}.` : 'Not activated on this date: neither Jupiter nor Saturn is in 1, 5, 7 or 9 from the two signs.'}`;
+    }).join('<br><br>');
     $('moves').innerHTML = moved.filter(p => p.round).map(p => {
       const r = p.round, span = `${day(p.from)} to ${day(p.to)}`, back = turn(p) && ['Retrograde', turn(p)];
       return `<section><h3>${star(p)} in ${J.SIGNS[long ? p.sign : r.sign]}</h3><dl>${rows(long
