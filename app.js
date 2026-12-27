@@ -7,12 +7,12 @@
   const SHORT = { Lagna: 'As', Sun: 'Su', Moon: 'Mo', Mars: 'Ma', Mercury: 'Me', Jupiter: 'Ju', Venus: 'Ve', Saturn: 'Sa', Rahu: 'Ra', Ketu: 'Ke' };
   const HINDI = { Sun: 'Surya', Moon: 'Chandra', Mars: 'Mangal', Mercury: 'Budh', Jupiter: 'Guru', Venus: 'Shukra', Saturn: 'Shani', Rahu: 'Rahu', Ketu: 'Ketu' };
   const HOUSES = [['Tanu', 'self, body and temperament'], ['Dhana', 'wealth, speech and family'], ['Sahaja', 'courage, effort and siblings'], ['Sukha', 'home, mother and comfort'], ['Putra', 'children, learning and creativity'], ['Ripu', 'illness, debts and rivals'], ['Kalatra', 'marriage and partnerships'], ['Ayu', 'longevity, inheritance and sudden change'], ['Dharma', 'fortune, father and faith'], ['Karma', 'career and public standing'], ['Labha', 'gains, income and friends'], ['Vyaya', 'expenses, foreign lands and release']];
-  const KINDS = { lagna: 'Lagna', moon: 'Moon', d9: 'Navamsa' }, STYLES = { north: 'North', south: 'South' }, FROMS = { lagna: 'Birth lagna', moon: 'Birth Moon', now: 'Rising now' }, SECOND = { transit: 'Transits', progression: 'Progression' }, SPOT = { beside: 'Beside', below: 'Below' }, WHEEL = { rashi: 'Rashis', nakshatra: 'Nakshatras' }, SKIES = { now: 'Now', birth: 'At birth' };
+  const KINDS = { lagna: 'Lagna', moon: 'Moon', d9: 'Navamsa' }, STYLES = { north: 'North', south: 'South' }, FROMS = { lagna: 'Birth lagna', moon: 'Birth Moon', now: 'Rising now' }, PACE = { period: 'Periods', round: 'Yearly' }, SECOND = { transit: 'Transits', progression: 'Progression' }, SPOT = { beside: 'Beside', below: 'Below' }, WHEEL = { rashi: 'Rashis', nakshatra: 'Nakshatras' }, SKIES = { now: 'Now', birth: 'At birth' };
   // Traditional uses of each planet's hora
   const HORA_USE = { Sun: 'authority, government work and health', Moon: 'travel, home and dealing with the public', Mars: 'land, courage and physical work', Mercury: 'trade, study, writing and accounts', Jupiter: 'worship, teaching, finance and advice', Venus: 'love, art, clothes and comfort', Saturn: 'labour and routine work, and usually avoided for new starts' };
   const SEAT = 'janma-patrika-seat', LOOK = 'itihora-look', CHARTS = ['kundli', 'gochar', 'yatra', 'prashna'];
 
-  let birth = SAMPLE, data = null, zone = SAMPLE.zone, view = { kind: 'lagna', style: 'north', from: 'lagna', second: 'transit', spot: 'beside', house: 1, wheel: 'rashi', sky: 'now' }, cities = [];
+  let birth = SAMPLE, data = null, zone = SAMPLE.zone, view = { kind: 'lagna', style: 'north', from: 'lagna', second: 'transit', pace: 'period', spot: 'beside', house: 1, wheel: 'rashi', sky: 'now' }, cities = [];
   // seat: where the astrologer is now. live: the sky there, refreshed every minute
   // sel: the selected planet, as { id: which chart, name, prog: whether it is a progressed one }
   let sel = null, pdate = '', seat = null, live = null, horas = null, moves = null, wsel = null, asked = null; // asked: the sign marked in the prashna chart
@@ -52,7 +52,7 @@
     // Houses that lead up or down stack their labels, and those that lead sideways set them side by side
     const sum = r => r.reduce((a, b) => a + b), own = shape + (way[0] === 'U' || way[0] === 'D' ? 'v' : 'h'), rowsOf = z => z.rows[own] || z.rows[shape];
     const Z = SIZES.find(z => list.length <= sum(rowsOf(z))) || SIZES[3], rows = rowsOf(Z), last = Z === SIZES[3];
-    const starred = p => p.retro && p.name !== 'Rahu' && p.name !== 'Ketu', text = p => SHORT[p.name] + (starred(p) ? '*' : '') + (Z.brief ? '' : ' ' + deg1(p.shown));
+    const starred = p => p.retro && p.name !== 'Rahu' && p.name !== 'Ketu', text = p => SHORT[p.name] + (starred(p) ? '*' : '') + (Z.brief || p.whole ? '' : ' ' + deg1(p.shown));
     const rest = [...list], out = [];
     // A bottom triangle is widest at its last row, so it uses only as many of its lower rows as it needs
     let use = rows; if (shape === 'b') { let n = 1; while (n < rows.length && sum(rows.slice(-n)) < rest.length) n++; use = rows.slice(-n); }
@@ -145,7 +145,7 @@
   }
 
   // ---- BNN progression ----
-  const YEAR = 365.25 * DAY, SLOW = ['Jupiter', 'Saturn', 'Rahu', 'Ketu'];
+  const YEAR = 365.25 * DAY, SLOW = ['Jupiter', 'Saturn', 'Rahu', 'Ketu'], SWAPS = ['Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
   // Date buttons: [id, label, spoken label, years, months, days]
   const JUMPS = [['y-', '−1y', 'Back 1 year', -1, 0, 0], ['m-', '−1m', 'Back 1 month', 0, -1, 0], ['d-', '−1d', 'Back 1 day', 0, 0, -1], ['now', 'Today', 'Today', 0, 0, 0], ['d+', '+1d', 'Forward 1 day', 0, 0, 1], ['m+', '+1m', 'Forward 1 month', 0, 1, 0], ['y+', '+1y', 'Forward 1 year', 1, 0, 0]];
   $('jump').innerHTML = JUMPS.map(([id, text, say], i) => `<button type="button" id="jump-${id}" data-i="${i}" aria-label="${say}">${text}</button>`).join('');
@@ -153,8 +153,10 @@
   const readAt = () => pdate ? J.toUTC(pdate, birth.time, birth.zone).ms : Date.now();
   const isoDay = ms => shift(ms).toISOString().slice(0, 10);
   function drawProgress(chosen) {
-    const ms = Math.max(readAt(), data.ms), moved = J.progress(data.planets, data.ms, ms), age = (ms - data.ms) / YEAR;
-    const all = [data.lagna, ...data.planets, ...moved.map(p => ({ ...p, progressed: true }))].map(p => ({ ...p, shown: p.deg }));
+    const ms = Math.max(readAt(), data.ms), moved = J.progress(data.planets, data.ms, ms), age = (ms - data.ms) / YEAR, long = view.pace === 'period';
+    // A period belongs to a whole sign, so its planets carry no degree. They keep their birth degree only for their order in the house.
+    const placed = moved.map(p => long || !p.round ? { ...p, shown: data.planets.find(q => q.name === p.name).deg, whole: true } : { ...p, ...p.round, shown: p.round.deg });
+    const all = [data.lagna, ...data.planets].map(p => ({ ...p, shown: p.deg })).concat(placed.map(p => ({ ...p, progressed: true })));
     paint('yatra', Array.from({ length: 12 }, (_, i) => { const sign = (data.lagna.sign + i) % 12; return { no: i + 1, sign, list: all.filter(p => p.sign === sign) }; }), chosen, 'Progression');
     const y = Math.floor(age + 1e-6), names = l => l.join(', ') || 'None';
     $('page').textContent = `Age ${y} years, ${Math.min(11, Math.floor((age - y + 1e-6) * 12))} months on ${day(ms)}, ${clock(ms)}${pdate ? ' (birth time of day)' : ''}.`;
@@ -162,10 +164,27 @@
     $('pdate').min = isoDay(data.ms); if (document.activeElement !== $('pdate')) $('pdate').value = isoDay(ms);
     $('age').value = Math.round(age * 12); $('age').setAttribute('aria-valuetext', `${y} years`); $('jump-now').setAttribute('aria-pressed', !pdate);
     const star = p => p.name + (p.retro && p.name !== 'Rahu' && p.name !== 'Ketu' ? '*' : '');
-    $('moves').innerHTML = moved.filter(p => SLOW.includes(p.name)).map(p => `<section><h3>${star(p)} in ${J.SIGNS[p.sign]}</h3><dl>${[['Degree', dms(p.deg)], ['With birth', names(p.together)], ['Trine to birth', names(p.trine)], ['Next meets', `${p.meets.name}, ${day(p.meets.at)}`], ['Enters', `${J.SIGNS[p.turn.sign]}, ${day(p.turn.at)}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`).join('');
-    // The Moon changes sign every 2.5 days, so its dates carry the time too
-    const heads = ['', 'Sign', 'Degree', 'With birth', 'Trine to birth', 'Next meets', 'Enters'];
-    $('fast').innerHTML = moved.filter(p => !SLOW.includes(p.name)).map(p => { const when = t => day(t) + (p.name === 'Moon' ? `, ${clock(t)}` : ''); return [star(p), J.SIGNS[p.sign], dms(p.deg), names(p.together), names(p.trine), `${p.meets.name}, ${when(p.meets.at)}`, `${J.SIGNS[p.turn.sign]}, ${when(p.turn.at)}`]; })
+    const rows = l => l.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    // Whether a planet retrograde at birth works from the sign behind it, and the reason
+    const turn = p => !p.retro || p.name === 'Rahu' || p.name === 'Ketu' ? '' : p.why ? `No effect, because ${p.why}` : p.exchange && p.name !== 'Jupiter' ? (p.withJupiter ? 'The exchange takes the place of the move to the sign behind it' : 'Works from the sign behind it until the exchange') : p.name === 'Jupiter' ? 'Works from the sign behind it in its second period' : `Works from the sign behind it ${p.withJupiter ? 'second, because it is in 1, 5, 7 or 9 with Jupiter' : 'first, because it is not in 1, 5, 7 or 9 with Jupiter'}`;
+    // Each pair in exchange is described once: when it holds, whom each planet had beside it at birth, and what activates it
+    const natal = n => data.planets.find(q => q.name === n), pairs = moved.filter(p => p.exchange && (!SWAPS.includes(p.exchange.with) || SWAPS.indexOf(p.name) < SWAPS.indexOf(p.exchange.with)) && p.name !== 'Sun' && p.name !== 'Moon');
+    $('swap').innerHTML = pairs.map(p => {
+      const x = p.exchange, two = [natal(p.name), natal(x.with)], [m, o] = two, on = ms >= x.from && ms < x.until;
+      const beside = two.map((q, i) => [q, two[1 - i], data.planets.filter(r => r !== q && r.sign === q.sign).map(r => r.name)]).filter(b => b[2].length);
+      const near = placed.filter(q => q.name === 'Jupiter' || q.name === 'Saturn').flatMap(q => two.filter(t => [0, 4, 6, 8].includes((q.sign - t.sign + 12) % 12)).map(t => `${q.name} in ${J.SIGNS[q.sign]} is ${q.sign === t.sign ? 'in one of the two signs' : `in ${(q.sign - t.sign + 12) % 12 + 1}th from ${J.SIGNS[t.sign]}`}`));
+      return `<b>${m.name} and ${o.name} ${on ? 'are in exchange now' : ms < x.from ? 'will exchange signs' : 'have been in exchange'}.</b> From ${day(x.from)} to ${day(x.until)}, ${m.name} works from ${J.SIGNS[o.sign]} and ${o.name} from ${J.SIGNS[m.sign]}, their own signs. Before and after, they count from their birth signs.`
+        + (beside.length ? `<br>${beside.map(([q, r, l]) => `${new Intl.ListFormat('en-GB').format(l)} ${l.length > 1 ? 'were' : 'was'} with ${q.name} at birth: ${q.name} brings that influence along, and ${r.name} joins ${l.length > 1 ? 'them' : 'it'} in ${J.SIGNS[q.sign]}.`).join(' ')}` : '')
+        + `<br>${near.length ? `Activated on this date: ${near.join(', and ')}.` : 'Not activated on this date: neither Jupiter nor Saturn is in 1, 5, 7 or 9 from the two signs.'}`;
+    }).join('<br><br>');
+    $('moves').innerHTML = moved.filter(p => p.round).map(p => {
+      const r = p.round, span = `${day(p.from)} to ${day(p.to)}`, back = turn(p) && ['Retrograde', turn(p)];
+      return `<section><h3>${star(p)} in ${J.SIGNS[long ? p.sign : r.sign]}</h3><dl>${rows(long
+        ? [['Period', span], ['With birth', names(p.together)], ['Trine to birth', names(p.trine)], ['Next period', J.SIGNS[p.next]], ['Yearly now', `${J.SIGNS[r.sign]} ${deg1(r.deg)}`], back]
+        : [['Degree', dms(r.deg)], ['With birth', names(r.together)], ['Trine to birth', names(r.trine)], ['Next meets', `${r.meets.name}, ${day(r.meets.at)}`], ['Enters', `${J.SIGNS[r.turn.sign]}, ${day(r.turn.at)}`], ['Period', `${J.SIGNS[p.sign]}, ${span}`], back])}</dl></section>`;
+    }).join('');
+    const heads = ['', 'Sign', 'With birth', 'Trine to birth', 'Moves to', 'Retrograde'];
+    $('fast').innerHTML = moved.filter(p => !p.round).map(p => [star(p), J.SIGNS[p.sign], names(p.together), names(p.trine), p.to ? `${J.SIGNS[p.next]}, ${day(p.to)}` : 'Stays here', turn(p) || (p.retro ? '' : 'No')])
       .map(r => `<tr>${r.map((c, i) => `<td data-l="${heads[i]}">${c}</td>`).join('')}</tr>`).join('');
   }
   const goTo = d => { pdate = d; drawProgress(houses()[view.house - 1].sign); keep(); };
@@ -271,7 +290,8 @@
 
   function buttons() {
     if (!SECOND[view.second]) view.second = 'transit';
-    for (const [id, set] of [['kind', KINDS], ['style', STYLES], ['from', FROMS], ['second', SECOND], ['spot', SPOT], ['wheel', WHEEL], ['sky', SKIES]])
+    if (!PACE[view.pace]) view.pace = 'period';
+    for (const [id, set] of [['pace', PACE], ['kind', KINDS], ['style', STYLES], ['from', FROMS], ['second', SECOND], ['spot', SPOT], ['wheel', WHEEL], ['sky', SKIES]])
       $(id).innerHTML = Object.entries(set).map(([k, v]) => `<button type="button" id="${id}-${k}" data-v="${k}" aria-pressed="${view[id] === k}">${v}</button>`).join('');
     const t = view.second === 'transit';
     $('tpanel').hidden = $('tband').hidden = $('clock').hidden = !t; $('ppanel').hidden = $('pband').hidden = t;
@@ -592,7 +612,7 @@
   for (const id of ['lat', 'lon']) $(id).addEventListener('input', () => { $('place').value = ''; });
 
   // ---- Chart controls ----
-  for (const id of ['kind', 'style', 'from', 'second', 'spot', 'wheel', 'sky']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view[id] = b.dataset.v; if (id === 'kind') view.house = 1; if (id === 'wheel' && typeof wsel === 'number') wsel = null; buttons(); drawWheel(); drawChart(); $(`${id}-${view[id]}`).focus(); keep(); try { localStorage.setItem(LOOK, JSON.stringify({ style: view.style, second: view.second, spot: view.spot })); } catch {} });
+  for (const id of ['kind', 'style', 'from', 'second', 'pace', 'spot', 'wheel', 'sky']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view[id] = b.dataset.v; if (id === 'kind') view.house = 1; if (id === 'wheel' && typeof wsel === 'number') wsel = null; buttons(); drawWheel(); drawChart(); $(`${id}-${view[id]}`).focus(); keep(); try { localStorage.setItem(LOOK, JSON.stringify({ style: view.style, second: view.second, pace: view.pace, spot: view.spot })); } catch {} });
   // Selecting a planet shows its connections, and selecting it again hides them. Selecting a house does the same and marks the sign.
   const pick = e => {
     const g = e.target.closest('[data-z]'); if (!g) return;

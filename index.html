@@ -89,6 +89,7 @@
         <p id="tcap" class="cap"></p>
       </div>
       <div id="ppanel" hidden>
+        <div class="ctl"><div class="seg" id="pace" role="group" aria-label="What the progression chart shows"></div></div>
         <div class="ctl"><div class="seg" id="jump" role="group" aria-label="Move the date"></div></div>
         <svg id="yatra" viewBox="-3 -3 406 406" role="group" aria-label="BNN progression chart"></svg>
 <div id="yatra-links" class="links" aria-live="polite"></div>
@@ -108,10 +109,10 @@
         <tbody id="transits"></tbody>
       </table></div>
         <div id="pband"><h2 id="bnnh">BNN progression</h2>
-      <div id="moves"></div><div class="fast"><h3>Faster planets</h3><table class="stack">
-        <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>With birth</th><th>Trine to birth</th><th>Next meets</th><th>Enters</th></tr></thead>
+      <p id="swap"></p><div id="moves"></div><div class="fast"><h3>Mars, Mercury and Venus</h3><table class="stack">
+        <thead><tr><th>Planet</th><th>Sign</th><th>With birth</th><th>Trine to birth</th><th>Moves to</th><th>Retrograde</th></tr></thead>
         <tbody id="fast"></tbody>
-      </table></div></div>
+      </table><p class="cap">They move when Saturn changes period. The Sun and Moon stay at their birth position, except during an exchange.</p></div></div>
       </div>
       <div data-part="planets"><div id="facts" aria-live="polite"></div><table class="stack">
         <thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>Nakshatra</th><th>Nakshatra lord</th><th>Condition</th></tr></thead>
@@ -124,7 +125,9 @@
         <p>Select a planet to see lines to the houses it connects to: <i class="sw c75"></i>trine, 75% <i class="sw c50"></i>3rd, 7th and 11th, 50% <i class="sw c2"></i>2nd <i class="sw c12"></i>12th. A retrograde planet shows only its trine and 12th.</p>
         <p>In the birth chart, the arrow points to the planet it is heading towards. Retrograde planets, Rahu and Ketu point to the planet behind them. Numbers on trine planets mark the ones that influence it on the way, in order.</p>
         <p>Hover over a house, or tap it, to see that house's trine. In each house, the highest degree sits nearest the next house. Numbers are signs, 1 for Aries. * means retrograde.</p>
-        <p>In the progression, Jupiter, Saturn, Rahu and Ketu are filled with color and the others have only a border.</p>
+        <p>In the progression, Jupiter, Saturn, Rahu and Ketu are filled with color, and Mars, Mercury and Venus have only a border. The Sun and Moon move only in an exchange.</p>
+        <p>Two planets in each other's signs are in exchange. Both work from their own signs from Saturn's first change of period until its second, then go back.</p>
+        <p>Periods shows the sign each planet works from: about 12 years for Jupiter, 29 for Saturn and 19 for Rahu and Ketu. Yearly shows the quicker round inside it: about 1 year a sign for Jupiter, 2.5 for Saturn and 1.5 for Rahu and Ketu.</p>
       </details>
     </div>
   </div>
@@ -166,7 +169,7 @@
   </div>
 </section>
 </main>
-<footer><p>Whole-sign houses, Lahiri ayanamsa, dasha year of 365.25 days. BNN progression starts from the exact birth degree. Per sign it takes Jupiter 1 year, Saturn 2.5 years, Rahu and Ketu 1.5 years, the Sun, Mercury and Venus 1 month, Mars 1.5 months and the Moon 2.5 days. Horas divide the day and the night into 12 equal parts each. Planet positions by Astronomy Engine, stars from d3-celestial, places from GeoNames (CC BY 4.0).</p>
+<footer><p>Whole-sign houses, Lahiri ayanamsa, dasha year of 365.25 days. BNN progression starts from the exact birth degree, with periods of 11.8613 years for Jupiter, 29.4568 years for Saturn and 6793.5 days for Rahu and Ketu, which move backwards. Horas divide the day and the night into 12 equal parts each. Planet positions by Astronomy Engine, stars from d3-celestial, places from GeoNames (CC BY 4.0).</p>
 <p>Charts are calculated in your browser. A chart you save is stored in your Ketulogist account, in a database hosted by Supabase. Your last chart, your place and your theme are remembered in this browser only. <a href="privacy.html">Privacy</a></p></footer>
 <p id="toast" role="status" hidden></p>
 </div>
