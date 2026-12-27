@@ -154,8 +154,8 @@
   const isoDay = ms => shift(ms).toISOString().slice(0, 10);
   function drawProgress(chosen) {
     const ms = Math.max(readAt(), data.ms), moved = J.progress(data.planets, data.ms, ms), age = (ms - data.ms) / YEAR, long = view.pace === 'period';
-    // A period belongs to a whole sign, so its planets carry no degree. They keep their birth degree only for their order in the house.
-    const placed = moved.map(p => long || !p.round ? { ...p, shown: data.planets.find(q => q.name === p.name).deg, whole: true } : { ...p, ...p.round, shown: p.round.deg });
+    // Mars, Mercury and Venus move by whole signs, so they carry no degree. They keep their birth degree only for their order in the house.
+    const placed = moved.map(p => !p.round ? { ...p, shown: data.planets.find(q => q.name === p.name).deg, whole: true } : long ? { ...p, shown: p.deg } : { ...p, ...p.round, shown: p.round.deg });
     const all = [data.lagna, ...data.planets].map(p => ({ ...p, shown: p.deg })).concat(placed.map(p => ({ ...p, progressed: true })));
     paint('yatra', Array.from({ length: 12 }, (_, i) => { const sign = (data.lagna.sign + i) % 12; return { no: i + 1, sign, list: all.filter(p => p.sign === sign) }; }), chosen, 'Progression');
     const y = Math.floor(age + 1e-6), names = l => l.join(', ') || 'None';
@@ -180,8 +180,8 @@
     $('moves').innerHTML = moved.filter(p => p.round).map(p => {
       const r = p.round, span = `${day(p.from)} to ${day(p.to)}`, back = turn(p) && ['Retrograde', turn(p)];
       return `<section><h3>${star(p)} in ${J.SIGNS[long ? p.sign : r.sign]}</h3><dl>${rows(long
-        ? [['Period', span], ['With birth', names(p.together)], ['Trine to birth', names(p.trine)], ['Next period', J.SIGNS[p.next]], ['Yearly now', `${J.SIGNS[r.sign]} ${deg1(r.deg)}`], back]
-        : [['Degree', dms(r.deg)], ['With birth', names(r.together)], ['Trine to birth', names(r.trine)], ['Next meets', `${r.meets.name}, ${day(r.meets.at)}`], ['Enters', `${J.SIGNS[r.turn.sign]}, ${day(r.turn.at)}`], ['Period', `${J.SIGNS[p.sign]}, ${span}`], back])}</dl></section>`;
+        ? [['Degree', dms(p.deg)], ['Period', span], ['With birth', names(p.together)], ['Trine to birth', names(p.trine)], ['Next period', J.SIGNS[p.next]], ['Yearly now', `${J.SIGNS[r.sign]} ${deg1(r.deg)}`], back]
+        : [['Degree', dms(r.deg)], ['With birth', names(r.together)], ['Trine to birth', names(r.trine)], ['Next meets', `${r.meets.name}, ${day(r.meets.at)}`], ['Enters', `${J.SIGNS[r.turn.sign]}, ${day(r.turn.at)}`], ['Period', `${J.SIGNS[p.sign]} ${deg1(p.deg)}, ${span}`], back])}</dl></section>`;
     }).join('');
     const heads = ['', 'Sign', 'With birth', 'Trine to birth', 'Moves to', 'Retrograde'];
     $('fast').innerHTML = moved.filter(p => !p.round).map(p => [star(p), J.SIGNS[p.sign], names(p.together), names(p.trine), p.to ? `${J.SIGNS[p.next]}, ${day(p.to)}` : 'Stays here', turn(p) || (p.retro ? '' : 'No')])
