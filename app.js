@@ -328,7 +328,7 @@
   function draw() {
     const { lagna, planets, panchang: p } = data, moon = planets[1], sun = planets[0];
     $('name').textContent = birth.who || 'Birth chart';
-    $('cap').textContent = `${birth.sample ? 'Sample chart, ' : ''}${day(data.ms)}, ${birth.time}, ${birth.place || `${birth.lat}, ${birth.lon}`} (${utc(data.offset)})`;
+    $('cap').innerHTML = `${birth.sample ? 'Sample chart: ' : ''}${birth.who ? `<span class="capname">${esc(birth.who)}, </span>` : ''}${day(data.ms)}, ${esc(birth.time)}, ${esc(birth.place || `${birth.lat}, ${birth.lon}`)} (${utc(data.offset)})`;
     numbers.of(birth.date);
     $('facts').innerHTML = [['Lagna', J.SIGNS[lagna.sign], `${J.RASHIS[lagna.sign]}, ${dms(lagna.deg)}`], ['Moon sign', J.SIGNS[moon.sign], J.RASHIS[moon.sign]],
       ['Birth star', J.NAKSHATRAS[moon.nakshatra], `Pada ${moon.pada}, lord ${moon.nakshatraLord}`], ['Sun sign', J.SIGNS[sun.sign], J.RASHIS[sun.sign]]]
