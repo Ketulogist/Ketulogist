@@ -1,0 +1,23 @@
+/* The Living sky design: the sky above the kundli and on the sign-in page, round controls, a title above the charts. Loaded last */
+.title h2{margin:0;overflow-wrap:anywhere}.title p{color:var(--soft)}.track,.track i{border-radius:9px}
+#gate{max-width:none;min-height:100svh;margin:0;padding:0;gap:0}#gate h1{margin:0;text-wrap:balance}#gate .brand{position:absolute;z-index:1;left:max(24px,calc((100vw - 1180px)/2));top:22px;margin:0;color:#fff;font:600 28px/1 "Kumbh Sans",sans-serif;letter-spacing:-.02em}
+#gate .intro{max-width:46ch}#gate .enter{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}#gate .local{grid-column:1/-1;color:#fff;opacity:.85;margin:0}#gate a{color:#fff}#gsay{font-weight:700}
+#gatesky,#hero{position:relative;overflow:hidden}:root :is(#gatesky,#hero) svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lab text{fill:#fff;font-family:Mukta,sans-serif;font-weight:700;paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;stroke-opacity:.75}.lab{stroke:none}.lab circle,.lab path,.lab ellipse{stroke-opacity:1}.lab>circle:not([stroke]),.lab g circle,.lab g path{stroke:none}
+.dirs text{fill:#fff;font:500 14px Mukta,sans-serif;opacity:.85}
+:root #gate:not([hidden]){background:var(--ground);color:#fff;display:grid;grid-template-rows:minmax(340px,62svh) auto}
+:root #gate .say{width:100%;max-width:1240px;margin:auto;padding:14px 24px 44px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 64px;align-items:start}
+:root #gate h1{font:600 clamp(36px,4.6vw,62px)/1.05 "Kumbh Sans",sans-serif;letter-spacing:-.025em;grid-row:1/3}:root #gate .intro{font-size:18px;opacity:.9}:root #google{border-radius:99px;padding:0 26px}:root #gate .under{grid-column:1/-1;margin-top:10px}:root #gate :focus-visible{outline-color:#fff}
+.scrub{display:flex;align-items:center;gap:18px}.scrub label{flex:none;font-size:16px}.scrub b{font:600 22px/1 "Kumbh Sans",sans-serif;font-variant-numeric:tabular-nums;margin-right:4px}.scrub input{flex:1;height:44px;margin:0;padding:0;border:0;background:none;-webkit-appearance:auto;appearance:auto;accent-color:#fff}.scrub .line{border:1px solid #ffffff80;border-radius:99px;color:#fff;background:none}.scrub .line[aria-pressed=true]{background:#fff;color:#0d2036}
+.low{font-size:15px;opacity:.85}
+:root #hero{height:310px;margin:-98px calc(50% - 50vw) 0}:root #under{background:var(--ground);color:#fff;margin:0 calc(50% - 50vw) 26px;padding:0 max(24px,calc((100vw - 1360px)/2)) 14px;display:flex;align-items:center;gap:8px 40px}#under .scrub{flex:1;max-width:760px}#under :focus-visible{outline-color:#fff}
+@media(min-width:821px){:root body:has([data-page=kundli]:not([hidden])) #top{position:relative;background:none;border:0;color:#fff}
+:root body:has([data-page=kundli]:not([hidden])) #top :is(#nav button:not([aria-current]),.line){color:#fff;border-color:#ffffff90}:root body:has([data-page=kundli]:not([hidden])) #top .line:hover,:root body:has([data-page=kundli]:not([hidden])) #nav button:not([aria-current]):hover{background:#ffffff2b}
+:root body:has([data-page=kundli]:not([hidden])) #top :is(.go,#nav button[aria-current]){background:#fff;color:#0d2036}}
+:root :is(#top button,.seg,.seg button,.subs,.subs button,.go){border-radius:99px}:root .title h2{font-size:38px;letter-spacing:-.02em;line-height:1.1}:root #top h1{letter-spacing:-.02em}
+:root .seg{padding:3px;background:var(--raise);border:0}:root .seg button{min-height:40px}:root .board svg .h{stroke-width:1.1}
+
+@media(max-width:820px){#google{width:100%}:root #hero{height:230px;margin:-12px calc(50% - 50vw) 0}:root #gate .say{grid-template-columns:minmax(0,1fr);padding:14px 20px 36px}:root #gate h1{grid-row:auto}:root #gate:not([hidden]){grid-template-rows:minmax(300px,46svh) auto}#gate .brand{left:20px}:root #under{flex-direction:column;align-items:stretch;padding:0 16px 14px}
+.title h2{font-size:30px!important}.scrub{flex-wrap:wrap;gap:4px 14px}.scrub label{flex:1}.scrub input{flex:1 0 100%;order:3}}
+/* Header, title and charts share one width */
+@media(min-width:821px){:root :is(main[data-main],footer){max-width:1228px}:root #top,:root #under{padding-inline:max(24px,calc((100vw - 1180px)/2))}:root #gate .say{max-width:1228px}}

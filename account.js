@@ -88,7 +88,7 @@
   $('oldno').addEventListener('click', () => { try { localStorage.setItem(OLD + '-no', user.id); } catch {} $('old').hidden = true; });
 
   // ---- Signing in and out ----
-  const gate = t => { $('gate').hidden = false; $('gsay').textContent = t || ''; $('google').disabled = false; };
+  const gate = t => { if ($('gate').hidden) livingSky.guess(); $('gate').hidden = false; $('gsay').textContent = t || ''; $('google').disabled = false; };
   $('google').addEventListener('click', async () => {
     $('google').disabled = true; $('gsay').textContent = '';
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });

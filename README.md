@@ -8,4 +8,4 @@ All calculations run in the visitor's browser. Clients sign in with Google, and 
 - sky.js: stars and constellation figures from d3-celestial 0.7.35, BSD 3-Clause License, in the file
 - supabase.js: supabase-js 2.121.0, MIT License, Copyright (c) 2020 Supabase
 - cities.json: places from [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reduced to larger places
-- fonts/: Mukta, Rozha One, Khand, Yatra One and Anek Latin, SIL Open Font License, texts in the folder
+- fonts/: Mukta, Rozha One, Khand, Yatra One, Anek Latin and Kumbh Sans, SIL Open Font License, texts in the folder
